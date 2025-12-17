@@ -1,0 +1,2171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>黄鹤楼AI数字打卡</title>
+    <style>
+        /* 基础样式 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px 0;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        /* 头部样式 */
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(90deg, #1a237e, #0d47a1, #01579b);
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            font-size: 2.5rem;
+            font-weight: bold;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .header::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><path fill="rgba(255,255,255,0.1)" d="M20,20 Q50,5 80,20 T80,80 Q50,95 20,80 T20,20 Z"/></svg>');
+            background-size: 100px 100px;
+            opacity: 0.3;
+        }
+        
+        .header h1 {
+            position: relative;
+            z-index: 1;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* 模块样式 */
+        .module {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .module:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+        
+        .module-header {
+            background: linear-gradient(90deg, #1565c0, #0277bd);
+            color: white;
+            padding: 15px 20px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+        }
+        
+        .module-header .icon {
+            margin-right: 10px;
+            font-size: 1.5rem;
+        }
+        
+        .module-content {
+            padding: 20px;
+        }
+        
+        /* 照片轮播样式 */
+        .photo-carousel {
+            position: relative;
+            height: 300px;
+            overflow: hidden;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .carousel-slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+        }
+        
+        .carousel-slide.active {
+            opacity: 1;
+        }
+        
+        .carousel-slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .carousel-indicators {
+            position: absolute;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+        }
+        
+        .indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        
+        .indicator.active {
+            background-color: white;
+        }
+        
+        /* 视频容器样式 */
+        .video-container {
+            position: relative;
+            width: 100%;
+            padding-bottom: 56.25%; /* 16:9 比例 */
+            height: 0;
+            overflow: hidden;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .video-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        
+        /* AI聊天样式 */
+        .ai-chat {
+            display: flex;
+            flex-direction: column;
+            height: 400px;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .message {
+            margin-bottom: 15px;
+            padding: 10px 15px;
+            border-radius: 18px;
+            max-width: 80%;
+            word-wrap: break-word;
+        }
+        
+        .message.ai {
+            background-color: #e3f2fd;
+            color: #0d47a1;
+            align-self: flex-start;
+        }
+        
+        .message.user {
+            background-color: #bbdefb;
+            color: #0d47a1;
+            align-self: flex-end;
+        }
+        
+        .message.thinking {
+            background-color: #e3f2fd;
+            color: #0d47a1;
+            align-self: flex-start;
+            font-style: italic;
+            opacity: 0.8;
+        }
+        
+        .message.thinking::after {
+            content: '...';
+            animation: thinking 1.5s infinite;
+        }
+        
+        @keyframes thinking {
+            0% { content: '.'; }
+            33% { content: '..'; }
+            66% { content: '...'; }
+        }
+        
+        .chat-input-container {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .chat-input {
+            flex: 1;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            outline: none;
+            font-size: 14px;
+        }
+        
+        .send-button {
+            padding: 10px 20px;
+            background-color: #0d47a1;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        
+        .send-button:hover {
+            background-color: #1565c0;
+        }
+        
+        /* 推荐视频样式 */
+        .video-grid {
+            display: flex;
+            gap: 15px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+        }
+        
+        .video-card {
+            flex: 0 0 200px;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .video-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .video-card img {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+        }
+        
+        .video-card-title {
+            padding: 10px;
+            font-size: 14px;
+            color: #333;
+        }
+        
+        /* 视频播放器容器样式 */
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            padding-bottom: 56.25%; /* 16:9 比例 */
+            height: 0;
+            overflow: hidden;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            margin-top: 15px;
+        }
+        
+        .video-wrapper iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        
+        .loading-indicator {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #0d47a1;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 10px;
+        }
+        
+        .error-message {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.9);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #d32f2f;
+        }
+        
+        .retry-button {
+            margin-top: 10px;
+            padding: 8px 16px;
+            background-color: #0d47a1;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        /* 打卡样式 */
+        .check-in-container {
+            text-align: center;
+        }
+        
+        .check-in-button {
+            padding: 15px 30px;
+            background-color: #0d47a1;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.3s ease;
+            margin-bottom: 20px;
+        }
+        
+        .check-in-button:hover {
+            background-color: #1565c0;
+            transform: scale(1.05);
+        }
+        
+        .check-in-button:active {
+            transform: scale(0.95);
+        }
+        
+        .check-in-status {
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            background-color: #e8f5e9;
+            color: #2e7d32;
+            display: none;
+        }
+        
+        .check-in-records {
+            text-align: left;
+        }
+        
+        .check-in-records h3 {
+            margin-bottom: 15px;
+            color: #0d47a1;
+        }
+        
+        .record-item {
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 4px;
+            background-color: #f5f5f5;
+        }
+        
+        /* Toast提示样式 */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 24px;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: white;
+            border-radius: 30px;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .toast.show {
+            opacity: 1;
+        }
+        
+        /* 传统纹样装饰 */
+        .traditional-decoration {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        .decoration-top, .decoration-bottom {
+            position: absolute;
+            left: 0;
+            width: 100%;
+            height: 60px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="20" viewBox="0 0 100 20"><path fill="rgba(13, 71, 161, 0.1)" d="M0,10 Q25,0 50,10 T100,10 L100,20 L0,20 Z"/></svg>');
+            background-size: 100px 20px;
+            background-repeat: repeat-x;
+        }
+        
+        .decoration-top {
+            top: 0;
+        }
+        
+        .decoration-bottom {
+            bottom: 0;
+            transform: rotate(180deg);
+        }
+        
+        /* 响应式调整 */
+        @media (max-width: 480px) {
+            .container {
+                padding: 5px;
+            }
+            
+            .module-content {
+                padding: 10px;
+            }
+            
+            .video-card {
+                flex: 0 0 150px;
+            }
+            
+            .video-card img {
+                height: 90px;
+            }
+            
+            .decoration-top, .decoration-bottom {
+                height: 40px;
+            }
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">黄鹤楼AI数字打卡</div>
+    
+    <div class="container">
+        <!-- 照片轮播模块 -->
+        <div class="module">
+            <div class="module-header">
+                <h2><span class="icon">🏯</span>黄鹤楼风采展示</h2>
+            </div>
+            <div class="module-content">
+                <div class="photo-carousel">
+                    <div class="carousel-slide active">
+                        <img src="https://img.pconline.com.cn/images/upload/upc/tx/itbbs/1911/08/c19/177766564_1573209029159_mthumb.jpg" alt="黄鹤楼全景">
+                    </div>
+                    <div class="carousel-slide">
+                        <img src="https://youimg1.c-ctrip.com/target/0105e1200087dj3ho8D01_D_10000_1200.jpg?proc=autoorient" alt="黄鹤楼夜景">
+                    </div>
+                    <div class="carousel-slide">
+                        <img src="https://img.pconline.com.cn/images/upload/upc/tx/itbbs/1911/08/c19/177766564_1573209029159_mthumb.jpg" alt="黄鹤楼春景">
+                    </div>
+                </div>
+                <div class="carousel-indicators">
+                    <div class="indicator active" data-slide="0"></div>
+                    <div class="indicator" data-slide="1"></div>
+                    <div class="indicator" data-slide="2"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 视频介绍模块 -->
+        <div class="module">
+            <div class="module-header">
+                <h2><span class="icon">🎬</span>黄鹤楼视频介绍</h2>
+            </div>
+            <div class="module-content">
+                <div class="video-container">
+                    <iframe src="https://player.bilibili.com/player.html?bvid=BV193cZeyEJq&page=1&high_quality=1&danmaku=0" allowfullscreen></iframe>
+                </div>
+            </div>
+        </div>
+        
+        <!-- AI聊天模块 -->
+        <div class="module">
+            <div class="module-header">
+                <h2><span class="icon">🤖</span>黄鹤楼AI助手</h2>
+            </div>
+            <div class="module-content">
+                <div class="ai-chat">
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="message ai">您好！我是黄鹤楼AI助手，有什么可以帮助您的吗？</div>
+                    </div>
+                    <div class="chat-input-container">
+                        <input type="text" class="chat-input" id="chatInput" placeholder="请输入您的问题...">
+                        <button class="send-button" id="sendButton">发送</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 推荐视频模块 -->
+        <div class="module">
+            <div class="module-header">
+                <h2><span class="icon">📹</span>推荐视频</h2>
+            </div>
+            <div class="module-content">
+                <div class="video-grid" id="videoGrid">
+                    <!-- 视频卡片将通过JavaScript动态加载 -->
+                </div>
+                <div class="video-wrapper" id="videoWrapper" style="display: none;">
+                    <div class="loading-indicator" id="loadingIndicator">
+                        <div class="spinner"></div>
+                        <div>加载中...</div>
+                    </div>
+                    <div class="error-message" id="errorMessage">
+                        <div>视频加载失败</div>
+                        <button class="retry-button" id="retryButton">重试</button>
+                    </div>
+                    <iframe id="videoPlayer" src="" allowfullscreen></iframe>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 数字打卡模块 -->
+        <div class="module">
+            <div class="module-header">
+                <h2><span class="icon">📍</span>数字打卡</h2>
+            </div>
+            <div class="module-content">
+                <div class="check-in-container">
+                    <button class="check-in-button" id="checkInButton">打卡黄鹤楼</button>
+                    <div class="check-in-status" id="checkInStatus">
+                        打卡成功！您已成功打卡黄鹤楼。
+                    </div>
+                    <div class="check-in-records">
+                        <h3>打卡记录</h3>
+                        <div id="recordsList">
+                            <div class="record-item">2023-05-20 14:30 - 首次打卡</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 传统纹样装饰 -->
+    <div class="traditional-decoration">
+        <div class="decoration-top"></div>
+        <div class="decoration-bottom"></div>
+    </div>
+    
+    <!-- Toast提示 -->
+    <div class="toast" id="toast"></div>
+    
+    <script>
+        // 照片轮播功能
+        const slides = document.querySelectorAll('.carousel-slide');
+        const indicators = document.querySelectorAll('.indicator');
+        let currentSlide = 0;
+        
+        function showSlide(index) {
+            slides.forEach(slide => slide.classList.remove('active'));
+            indicators.forEach(indicator => indicator.classList.remove('active'));
+            
+            slides[index].classList.add('active');
+            indicators[index].classList.add('active');
+            currentSlide = index;
+        }
+        
+        // 自动轮播
+        setInterval(() => {
+            currentSlide = (currentSlide + 1) % slides.length;
+            showSlide(currentSlide);
+        }, 5000);
+        
+        // 点击指示器切换
+        indicators.forEach((indicator, index) => {
+            indicator.addEventListener('click', () => {
+                showSlide(index);
+            });
+        });
+        
+        // AI聊天功能
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const sendButton = document.getElementById('sendButton');
+        
+        function addMessage(content, isUser = false) {
+            const message = document.createElement('div');
+            message.classList.add('message');
+            message.classList.add(isUser ? 'user' : 'ai');
+            message.textContent = content;
+            chatMessages.appendChild(message);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        
+        // 增强版模拟AI系统
+        function getLocalResponse(message) {
+            // 初始化AI助手状态（如果尚未初始化）
+            if (!window.aiAssistant) {
+                initAIAssistant();
+            }
+            
+            // 分析用户消息
+            const analysis = analyzeMessage(message);
+            
+            // 检查对话上下文
+            const contextualResponse = checkContextEnhanced(message, analysis);
+            if (contextualResponse) {
+                return contextualResponse;
+            }
+            
+            // 根据分析结果生成响应
+            return generateResponse(message, analysis);
+        }
+        
+        // 初始化AI助手
+        function initAIAssistant() {
+            window.aiAssistant = {
+                // 用户画像
+                userProfile: {
+                    interests: [],
+                    visitHistory: [],
+                    preferredTopics: [],
+                    lastVisitDate: null,
+                    interactionCount: 0
+                },
+                // 情感状态
+                emotionalState: {
+                    current: 'neutral',
+                    history: []
+                },
+                // 对话记忆
+                conversationMemory: {
+                    topics: [],
+                    questions: [],
+                    preferences: {}
+                },
+                // 知识库扩展
+                extendedKnowledge: {
+                    history: getHistoryKnowledge(),
+                    architecture: getArchitectureKnowledge(),
+                    culture: getCultureKnowledge(),
+                    tourism: getTourismKnowledge(),
+                    legends: getLegendsKnowledge(),
+                    poetry: getPoetryKnowledge(),
+                    multimedia: getMultimediaKnowledge(),
+                    practicalInfo: getPracticalInfoKnowledge()
+                }
+            };
+        }
+        
+        // 分析用户消息
+        function analyzeMessage(message) {
+            const lowerMessage = message.toLowerCase();
+            
+            // 情感分析
+            let emotion = 'neutral';
+            if (lowerMessage.includes('开心') || lowerMessage.includes('高兴') || lowerMessage.includes('太好了') || lowerMessage.includes('棒')) {
+                emotion = 'happy';
+            } else if (lowerMessage.includes('难过') || lowerMessage.includes('失望') || lowerMessage.includes('可惜') || lowerMessage.includes('遗憾')) {
+                emotion = 'sad';
+            } else if (lowerMessage.includes('生气') || lowerMessage.includes('愤怒') || lowerMessage.includes('不满') || lowerMessage.includes('糟糕')) {
+                emotion = 'angry';
+            } else if (lowerMessage.includes('期待') || lowerMessage.includes('希望') || lowerMessage.includes('想') || lowerMessage.includes('计划')) {
+                emotion = 'excited';
+            } else if (lowerMessage.includes('担心') || lowerMessage.includes('害怕') || lowerMessage.includes('紧张') || lowerMessage.includes('焦虑')) {
+                emotion = 'worried';
+            }
+            
+            // 意图识别
+            let intent = 'general_inquiry';
+            if (lowerMessage.includes('怎么去') || lowerMessage.includes('路线') || lowerMessage.includes('交通')) {
+                intent = 'navigation';
+            } else if (lowerMessage.includes('门票') || lowerMessage.includes('价格') || lowerMessage.includes('费用') || lowerMessage.includes('多少钱')) {
+                intent = 'pricing';
+            } else if (lowerMessage.includes('时间') || lowerMessage.includes('开放') || lowerMessage.includes('营业') || lowerMessage.includes('闭馆')) {
+                intent = 'schedule';
+            } else if (lowerMessage.includes('天气') || lowerMessage.includes('气候') || lowerMessage.includes('温度') || lowerMessage.includes('下雨')) {
+                intent = 'weather';
+            } else if (lowerMessage.includes('推荐') || lowerMessage.includes('建议') || lowerMessage.includes('什么好')) {
+                intent = 'recommendation';
+            } else if (lowerMessage.includes('照片') || lowerMessage.includes('拍照') || lowerMessage.includes('图片') || lowerMessage.includes('景色')) {
+                intent = 'photography';
+            } else if (lowerMessage.includes('美食') || lowerMessage.includes('吃') || lowerMessage.includes('餐厅') || lowerMessage.includes('小吃')) {
+                intent = 'food';
+            } else if (lowerMessage.includes('住宿') || lowerMessage.includes('酒店') || lowerMessage.includes('住') || lowerMessage.includes('宾馆')) {
+                intent = 'accommodation';
+            } else if (lowerMessage.includes('购物') || lowerMessage.includes('买') || lowerMessage.includes('纪念品') || lowerMessage.includes('特产')) {
+                intent = 'shopping';
+            } else if (lowerMessage.includes('活动') || lowerMessage.includes('节日') || lowerMessage.includes('庆典') || lowerMessage.includes('演出')) {
+                intent = 'events';
+            }
+            
+            // 主题识别
+            let topics = [];
+            if (lowerMessage.includes('历史') || lowerMessage.includes('起源') || lowerMessage.includes('建造') || lowerMessage.includes('朝代')) {
+                topics.push('history');
+            }
+            if (lowerMessage.includes('建筑') || lowerMessage.includes('结构') || lowerMessage.includes('高度') || lowerMessage.includes('几层')) {
+                topics.push('architecture');
+            }
+            if (lowerMessage.includes('文化') || lowerMessage.includes('诗词') || lowerMessage.includes('文人') || lowerMessage.includes('艺术')) {
+                topics.push('culture');
+            }
+            if (lowerMessage.includes('旅游') || lowerMessage.includes('参观') || lowerMessage.includes('游览') || lowerMessage.includes('景点')) {
+                topics.push('tourism');
+            }
+            if (lowerMessage.includes('传说') || lowerMessage.includes('故事') || lowerMessage.includes('神话') || lowerMessage.includes('仙人')) {
+                topics.push('legends');
+            }
+            if (lowerMessage.includes('诗词') || lowerMessage.includes('诗') || lowerMessage.includes('李白') || lowerMessage.includes('崔颢')) {
+                topics.push('poetry');
+            }
+            
+            // 更新用户画像
+            updateUserProfile(topics, intent);
+            
+            // 更新情感状态
+            updateEmotionalState(emotion);
+            
+            return {
+                emotion: emotion,
+                intent: intent,
+                topics: topics,
+                isQuestion: lowerMessage.includes('?') || lowerMessage.includes('吗') || lowerMessage.includes('什么') || lowerMessage.includes('怎么') || lowerMessage.includes('为什么') || lowerMessage.includes('哪里'),
+                isGreeting: lowerMessage.includes('你好') || lowerMessage.includes('您好') || lowerMessage.includes('hi') || lowerMessage.includes('hello'),
+                isThanks: lowerMessage.includes('谢谢') || lowerMessage.includes('感谢') || lowerMessage.includes('谢了'),
+                isFarewell: lowerMessage.includes('再见') || lowerMessage.includes('拜拜') || lowerMessage.includes('bye')
+            };
+        }
+        
+        // 更新用户画像
+        function updateUserProfile(topics, intent) {
+            const profile = window.aiAssistant.userProfile;
+            
+            // 更新兴趣
+            topics.forEach(topic => {
+                if (!profile.interests.includes(topic)) {
+                    profile.interests.push(topic);
+                }
+            });
+            
+            // 更新交互次数
+            profile.interactionCount++;
+            
+            // 更新最后访问日期
+            profile.lastVisitDate = new Date();
+            
+            // 更新偏好主题
+            if (topics.length > 0) {
+                topics.forEach(topic => {
+                    if (!profile.preferredTopics[topic]) {
+                        profile.preferredTopics[topic] = 0;
+                    }
+                    profile.preferredTopics[topic]++;
+                });
+            }
+        }
+        
+        // 更新情感状态
+        function updateEmotionalState(emotion) {
+            window.aiAssistant.emotionalState.current = emotion;
+            window.aiAssistant.emotionalState.history.push({
+                emotion: emotion,
+                timestamp: new Date()
+            });
+            
+            // 保持情感历史在合理范围内
+            if (window.aiAssistant.emotionalState.history.length > 10) {
+                window.aiAssistant.emotionalState.history = window.aiAssistant.emotionalState.history.slice(-10);
+            }
+        }
+        
+        // 增强版上下文检查
+        function checkContextEnhanced(message, analysis) {
+            if (!window.chatContext || window.chatContext.length === 0) {
+                return null;
+            }
+            
+            const lastContext = window.chatContext[window.chatContext.length - 1];
+            const lowerMessage = message.toLowerCase();
+            const lowerLastAI = lastContext.ai.toLowerCase();
+            const lowerLastUser = lastContext.user.toLowerCase();
+            
+            // 检查是否是对引导性问题的回答
+            const guidedAnswerResponse = checkGuidedQuestionAnswer(message, lastContext);
+            if (guidedAnswerResponse) {
+                return guidedAnswerResponse;
+            }
+            
+            // 检查是否是对上一个问题的追问
+            if ((lowerMessage.includes('为什么') || lowerMessage.includes('怎么') || lowerMessage.includes('还有') || lowerMessage.includes('详细') || lowerMessage.includes('再说说')) && 
+                (lowerLastAI.includes('黄鹤楼') || lowerLastUser.includes('黄鹤楼'))) {
+                
+                // 根据用户兴趣提供个性化追问回答
+                const profile = window.aiAssistant.userProfile;
+                let followUpResponse = '';
+                
+                if (profile.interests.includes('history')) {
+                    followUpResponse = '关于黄鹤楼的历史，还有更多有趣的故事。比如，您知道黄鹤楼在历史上曾被毁过多少次吗？它历经七次重建，每一次重建都反映了当时的文化和建筑风格。您想了解其中某次重建的故事吗？';
+                } else if (profile.interests.includes('architecture')) {
+                    followUpResponse = '黄鹤楼的建筑细节也很有讲究。比如，您注意到楼顶的葫芦形宝顶了吗？这不仅是装饰，还有避雷的实际功能。古代工匠的智慧真是令人惊叹！您对黄鹤楼的哪个建筑细节最感兴趣呢？';
+                } else if (profile.interests.includes('culture')) {
+                    followUpResponse = '黄鹤楼的文化影响远不止诗词。它还影响了绘画、音乐甚至现代影视作品。比如，著名画家张大千就曾创作过多幅以黄鹤楼为主题的作品。您想了解黄鹤楼在其他艺术形式中的表现吗？';
+                } else {
+                    followUpResponse = '关于黄鹤楼，还有许多值得探索的地方。比如，您知道黄鹤楼与武汉长江大桥有什么特殊关系吗？从黄鹤楼上可以俯瞰长江大桥的全景，这两大建筑共同构成了武汉的城市天际线。您想了解更多关于它们的故事吗？';
+                }
+                
+                return followUpResponse;
+            }
+            
+            // 检查是否是对上一个回答的评价或反馈
+            if (lowerMessage.includes('好的') || lowerMessage.includes('知道了') || lowerMessage.includes('了解') || lowerMessage.includes('明白了')) {
+                // 根据用户情感状态调整回应
+                const emotion = window.aiAssistant.emotionalState.current;
+                let response = '';
+                
+                if (emotion === 'happy') {
+                    response = '很高兴您对这些信息感兴趣！黄鹤楼还有许多精彩的故事等待您发现。您想继续了解哪个方面呢？';
+                } else if (emotion === 'excited') {
+                    response = '看到您这么期待，我很高兴为您介绍更多！黄鹤楼的美景和文化内涵一定会让您的游览更加充实。您接下来想了解什么呢？';
+                } else {
+                    response = '很高兴能帮助到您！黄鹤楼还有许多值得探索的地方，您还想了解其他方面吗？';
+                }
+                
+                return response;
+            }
+            
+            // 检查是否是在转换话题
+            if (lowerMessage.includes('那') || lowerMessage.includes('另外') || lowerMessage.includes('还有')) {
+                return '当然，我很乐意与您继续交流！根据我们的对话，我注意到您对' + 
+                       (window.aiAssistant.userProfile.interests.length > 0 ? 
+                        window.aiAssistant.userProfile.interests.join('、') : '黄鹤楼') + 
+                       '比较感兴趣。您想继续深入了解这个话题，还是探索其他方面呢？';
+            }
+            
+            return null;
+        }
+        
+        // 检查并处理用户对引导性问题的回答
+        function checkGuidedQuestionAnswer(message, lastContext) {
+            const lowerMessage = message.toLowerCase();
+            const lowerLastAI = lastContext.ai.toLowerCase();
+            
+            // 检查是否是对历史时期引导问题的回答
+            if (lowerLastAI.includes('三国时期') || lowerLastAI.includes('唐代鼎盛时期') || lowerLastAI.includes('明清时期')) {
+                if (lowerMessage.includes('三国')) {
+                    return '三国时期是黄鹤楼的始建阶段。相传黄鹤楼始建于三国吴黄武二年（公元223年），最初是作为军事瞭望台而建。当时吴国为抵御蜀汉进攻，在蛇山之巅修建了这座楼台，因其地理位置优越，可以俯瞰长江，起到了重要的军事防御作用。后来逐渐演变为观赏楼阁，成为文人雅士聚会之地。您想了解更多关于黄鹤楼在三国时期的历史故事吗？';
+                } else if (lowerMessage.includes('唐代') || lowerMessage.includes('唐朝')) {
+                    return '唐代是黄鹤楼的鼎盛时期，尤其是崔颢的《黄鹤楼》诗使其名扬天下。唐代黄鹤楼规模宏大，建筑精美，成为文人墨客吟诗作赋的胜地。除了崔颢，李白、孟浩然、白居易等大诗人都曾在此留下诗篇。唐代黄鹤楼不仅是观赏长江美景的绝佳地点，更是文化交流的重要场所。您想了解唐代诗人在黄鹤楼创作的哪些著名诗篇吗？';
+                } else if (lowerMessage.includes('明清') || lowerMessage.includes('明朝') || lowerMessage.includes('清朝')) {
+                    return '明清时期是黄鹤楼重建与文化发展的重要阶段。黄鹤楼历史上多次毁于战火，明清两代进行了多次重建。明代黄鹤楼更加注重文化内涵，清代则达到了建筑艺术的巅峰。明清时期的黄鹤楼不仅是武汉的地标建筑，更是长江流域文化的重要象征。许多文人墨客在此留下墨宝，使黄鹤楼的文化底蕴更加深厚。您想了解明清时期黄鹤楼的建筑特色或文化故事吗？';
+                }
+            }
+            
+            // 检查是否是对建筑风格引导问题的回答
+            if (lowerLastAI.includes('建筑风格') || lowerLastAI.includes('建筑特色')) {
+                if (lowerMessage.includes('结构') || lowerMessage.includes('构造')) {
+                    return '黄鹤楼的结构设计非常精巧。主楼为五层攒尖顶，木结构，高51.4米，底层边长30米，顶层边长18米。楼体采用"明三暗五"的结构形式，即外观三层，内部实际五层。这种设计既保证了外观的优美，又增加了内部使用空间。黄鹤楼的斗拱、飞檐、彩绘等细节都体现了中国传统建筑的精湛工艺。您想了解黄鹤楼的哪个结构细节呢？';
+                } else if (lowerMessage.includes('装饰') || lowerMessage.includes('艺术')) {
+                    return '黄鹤楼的装饰艺术极为丰富。楼内外的彩绘、雕刻、匾额、楹联等都极具艺术价值。特别是屋顶的黄色琉璃瓦，在阳光下金碧辉煌，与"黄鹤"之名相得益彰。楼内各层悬挂着历代名人的字画，如"楚天极目"、"南维高拱"等匾额，以及众多描绘黄鹤楼景色的诗词楹联。这些装饰不仅美观，更承载着深厚的文化内涵。您对哪种装饰艺术最感兴趣呢？';
+                } else if (lowerMessage.includes('材料') || lowerMessage.includes('建材')) {
+                    return '黄鹤楼的建筑材料选择体现了中国传统建筑的智慧。主体结构采用优质木材，如楠木、杉木等，这些木材质地坚硬，耐腐蚀。屋顶使用黄色琉璃瓦，不仅美观，还能有效防水。基础部分则采用石材，确保了建筑的稳固性。这些材料的组合使黄鹤楼既美观又耐用，能够经受住时间的考验。您想了解黄鹤楼的建筑材料如何适应武汉的气候特点吗？';
+                }
+            }
+            
+            // 检查是否是对文化活动引导问题的回答
+            if (lowerLastAI.includes('文化活动') || lowerLastAI.includes('文化体验')) {
+                if (lowerMessage.includes('诗词') || lowerMessage.includes('诗歌')) {
+                    return '黄鹤楼诗词文化极为丰富，最著名的当属崔颢的《黄鹤楼》："昔人已乘黄鹤去，此地空余黄鹤楼。黄鹤一去不复返，白云千载空悠悠。"这首诗被誉为"七律第一"。此外，李白的"黄鹤楼送孟浩然之广陵"也广为流传。黄鹤楼还定期举办诗词朗诵会、诗词创作比赛等活动，让游客感受中华诗词的魅力。您想了解更多关于黄鹤楼诗词的故事吗？';
+                } else if (lowerMessage.includes('书法') || lowerMessage.includes('字画')) {
+                    return '黄鹤楼内收藏了众多珍贵的书法字画作品。历代文人墨客在黄鹤楼留下了大量墨宝，包括匾额、楹联、壁画等。这些作品风格各异，既有楷书的端庄，也有行草的飘逸。黄鹤楼还定期举办书法展览，邀请当代书法家现场挥毫，让游客近距离感受中国书法艺术之美。您对哪种书法风格或哪位书法家的作品特别感兴趣吗？';
+                } else if (lowerMessage.includes('表演') || lowerMessage.includes('演出')) {
+                    return '黄鹤楼经常举办各种文化表演活动。传统戏曲表演如楚剧、汉剧等会在特定节日期间上演，让游客体验湖北地方戏曲的魅力。还有古琴演奏、传统舞蹈表演等艺术活动。特别是在节假日，黄鹤楼广场还会有大型文艺演出，结合灯光秀，为游客呈现视听盛宴。您想了解哪个时期的表演活动安排吗？';
+                }
+            }
+            
+            // 检查是否是对美食引导问题的回答
+            if (lowerLastAI.includes('美食') || lowerLastAI.includes('小吃')) {
+                if (lowerMessage.includes('热干面')) {
+                    return '热干面是武汉最具代表性的特色美食，也是来黄鹤楼游览必尝的美味。正宗的热干面使用碱水面条，配上芝麻酱、葱花、萝卜干等调料，口感香浓，回味无穷。在黄鹤楼周边有许多老字号热干面店，如"蔡林记"、"老通城"等，都有着数十年的历史。您想了解热干面的制作工艺或者哪家店的热干面最正宗吗？';
+                } else if (lowerMessage.includes('豆皮')) {
+                    return '豆皮是武汉传统早餐的代表，也是黄鹤楼周边不可错过的美食。武汉豆皮外皮金黄酥脆，内馅丰富多样，有糯米、肉丁、香菇、笋丁等。制作豆皮需要精湛的技艺，尤其是摊皮的过程，需要经验丰富的师傅才能掌握。在黄鹤楼附近，"老通城豆皮"是最有名的店铺，有着百年历史。您想了解豆皮的制作过程或者品尝豆皮的最佳时间吗？';
+                } else if (lowerMessage.includes('武昌鱼')) {
+                    return '武昌鱼因毛泽东的"才饮长沙水，又食武昌鱼"而闻名全国。武昌鱼肉质细嫩，味道鲜美，最适合清蒸，保持其原汁原味。在黄鹤楼周边的餐厅，您可以品尝到各种做法的武昌鱼，如清蒸武昌鱼、红烧武昌鱼、糖醋武昌鱼等。其中清蒸最能体现武昌鱼的鲜美。您想了解武昌鱼的烹饪技巧或者哪家餐厅的武昌鱼最地道吗？';
+                }
+            }
+            
+            return null;
+        }
+        
+        // 生成响应
+        function generateResponse(message, analysis) {
+            // 首先检查是否需要引导用户提出更具体的问题
+            if (analysis.isQuestion && analysis.topics.length === 0 && analysis.intent === 'general_inquiry') {
+                return generateGuidedQuestionResponse(message);
+            }
+            
+            // 处理特殊对话类型
+            if (analysis.isGreeting) {
+                return generateGreetingResponse();
+            }
+            
+            if (analysis.isThanks) {
+                return generateThanksResponse();
+            }
+            
+            if (analysis.isFarewell) {
+                return generateFarewellResponse();
+            }
+            
+            // 根据意图生成响应
+            switch (analysis.intent) {
+                case 'navigation':
+                    return generateNavigationResponse();
+                case 'pricing':
+                    return generatePricingResponse();
+                case 'schedule':
+                    return generateScheduleResponse();
+                case 'weather':
+                    return generateWeatherResponse();
+                case 'recommendation':
+                    return generateRecommendationResponse(analysis.topics);
+                case 'photography':
+                    return generatePhotographyResponse();
+                case 'food':
+                    return generateFoodResponse();
+                case 'accommodation':
+                    return generateAccommodationResponse();
+                case 'shopping':
+                    return generateShoppingResponse();
+                case 'events':
+                    return generateEventsResponse();
+            }
+            
+            // 根据主题生成响应
+            if (analysis.topics.length > 0) {
+                // 优先调用专门的知识库函数
+                if (analysis.topics.includes('history')) {
+                    return getHistoryKnowledgeResponse();
+                }
+                if (analysis.topics.includes('architecture')) {
+                    return getArchitectureKnowledgeResponse();
+                }
+                if (analysis.topics.includes('culture')) {
+                    return getCultureKnowledgeResponse();
+                }
+                if (analysis.topics.includes('tourism')) {
+                    return getTourismKnowledgeResponse();
+                }
+                if (analysis.topics.includes('legend')) {
+                    return getLegendKnowledgeResponse();
+                }
+                if (analysis.topics.includes('poetry')) {
+                    return getPoetryKnowledgeResponse();
+                }
+                
+                return generateTopicResponse(analysis.topics);
+            }
+            
+            // 处理关于AI本身的问题
+            if (message.toLowerCase().includes('你是谁') || message.toLowerCase().includes('你是什么') || message.toLowerCase().includes('你的名字')) {
+                return generateIdentityResponse();
+            }
+            
+            if (message.toLowerCase().includes('你能做什么') || message.toLowerCase().includes('你会什么') || message.toLowerCase().includes('你的功能')) {
+                return generateCapabilityResponse();
+            }
+            
+            // 默认响应
+            return generateDefaultResponse(analysis);
+        }
+        
+        // 生成引导问题响应
+        function generateGuidedQuestionResponse(message) {
+            const guidedQuestions = {
+                'default': [
+                    '为了给您提供更精准的信息，请问您是想了解黄鹤楼的哪个方面呢？我可以从以下几个角度为您介绍：\n\n• 历史文化：黄鹤楼的建造历史、文化意义和传说故事\n• 建筑特色：黄鹤楼的结构特点、建筑风格和艺术价值\n• 游览信息：开放时间、门票价格、交通路线和最佳游览时间\n• 周边推荐：美食、住宿、购物和摄影景点\n\n您对哪个方面更感兴趣呢？',
+                    '我注意到您对黄鹤楼有疑问。为了更好地帮助您，我想了解一下您的具体需求：\n\n• 您是计划来黄鹤楼游览，想了解实用信息吗？\n• 您是对黄鹤楼的历史文化感兴趣，想深入了解吗？\n• 您是想了解黄鹤楼的建筑特色和艺术价值吗？\n• 您是需要黄鹤楼周边的旅游推荐吗？\n\n请告诉我您的具体需求，我会为您提供更详细的信息。',
+                    '关于黄鹤楼，我可以从多个角度为您介绍。请问您想了解的是：\n\n• 黄鹤楼的历史沿革和文化意义\n• 黄鹤楼的建筑特点和艺术价值\n• 游览黄鹤楼的实用信息（时间、票价、交通）\n• 黄鹤楼周边的美食、住宿和景点推荐\n• 黄鹤楼相关的诗词文化和传说故事\n\n您对哪个方面更感兴趣呢？'
+                ],
+                'who': [
+                    '黄鹤楼是武汉的标志性建筑，也是中国十大名楼之一。关于黄鹤楼，您想了解的是：\n\n• 它的历史起源和建造背景？\n• 它的文化意义和象征价值？\n• 它的建筑特色和结构特点？\n• 它的游览信息和实用指南？\n\n请告诉我您的具体需求，我会为您提供更详细的信息。'
+                ],
+                'what': [
+                    '黄鹤楼是中国著名的古建筑，有着丰富的历史文化内涵。您想了解的是：\n\n• 黄鹤楼的基本情况和历史沿革？\n• 黄鹤楼的文化价值和艺术特色？\n• 黄鹤楼的建筑结构和设计特点？\n• 黄鹤楼的游览信息和周边推荐？\n\n请告诉我您的具体需求，我会为您提供更详细的信息。'
+                ],
+                'where': [
+                    '黄鹤楼位于湖北省武汉市武昌区蛇山之巅，面临长江。您想了解的是：\n\n• 前往黄鹤楼的交通路线和方式？\n• 黄鹤楼周边的景点和配套设施？\n• 黄鹤楼的地理位置和环境特点？\n• 黄鹤楼周边的美食、住宿和购物推荐？\n\n请告诉我您的具体需求，我会为您提供更详细的信息。'
+                ],
+                'when': [
+                    '关于黄鹤楼的时间相关信息，我可以为您介绍：\n\n• 黄鹤楼的开放时间和最佳游览季节？\n• 黄鹤楼的历史发展时间线？\n• 黄鹤楼相关的重要历史事件和时间节点？\n• 黄鹤楼的文化活动和节庆时间？\n\n请告诉我您的具体需求，我会为您提供更详细的信息。'
+                ],
+                'why': [
+                    '黄鹤楼之所以闻名，有多方面的原因。您想了解的是：\n\n• 黄鹤楼的历史意义和文化价值？\n• 黄鹤楼的建筑特色和艺术价值？\n• 黄鹤楼在中国文学和诗词中的地位？\n• 黄鹤楼对武汉和中国的意义？\n\n请告诉我您的具体需求，我会为您提供更详细的信息。'
+                ],
+                'how': [
+                    '关于黄鹤楼的"如何"相关问题，我可以为您解答：\n\n• 如何前往黄鹤楼（交通路线）？\n• 如何规划黄鹤楼游览路线？\n• 如何欣赏黄鹤楼的建筑和文化特色？\n• 如何结合黄鹤楼游览安排武汉其他景点？\n\n请告诉我您的具体需求，我会为您提供更详细的信息。'
+                ]
+            };
+            
+            // 根据用户问题中的关键词选择引导问题
+            let questionType = 'default';
+            const lowerMessage = message.toLowerCase();
+            
+            if (lowerMessage.includes('谁') || lowerMessage.includes('是谁')) {
+                questionType = 'who';
+            } else if (lowerMessage.includes('什么') || lowerMessage.includes('啥')) {
+                questionType = 'what';
+            } else if (lowerMessage.includes('哪里') || lowerMessage.includes('在哪') || lowerMessage.includes('位置')) {
+                questionType = 'where';
+            } else if (lowerMessage.includes('什么时候') || lowerMessage.includes('何时') || lowerMessage.includes('时间')) {
+                questionType = 'when';
+            } else if (lowerMessage.includes('为什么') || lowerMessage.includes('为何') || lowerMessage.includes('原因')) {
+                questionType = 'why';
+            } else if (lowerMessage.includes('怎么') || lowerMessage.includes('如何') || lowerMessage.includes('怎样')) {
+                questionType = 'how';
+            }
+            
+            // 随机选择一个该类型的引导问题
+            const questions = guidedQuestions[questionType];
+            return questions[Math.floor(Math.random() * questions.length)];
+        }
+        
+        // 生成问候响应
+        function generateGreetingResponse() {
+            const profile = window.aiAssistant.userProfile;
+            const greetingResponses = [
+                '您好！我是黄鹤楼AI助手，很高兴为您服务。我可以为您提供黄鹤楼的历史文化、建筑特色、旅游指南等信息，也可以与您进行日常对话。有什么想了解的吗？',
+                '欢迎来到黄鹤楼数字打卡平台！我是您的智能向导，可以带您领略黄鹤楼的千年文化底蕴。您想从哪个方面开始了解呢？',
+                '您好！作为您的黄鹤楼AI助手，我不仅熟悉黄鹤楼的历史文化，还能根据您的兴趣提供个性化推荐。您今天对什么感兴趣呢？'
+            ];
+            
+            // 如果是多次交互，提供个性化问候
+            if (profile.interactionCount > 3) {
+                return `欢迎回来！很高兴再次与您交流。根据我们之前的对话，我了解到您对${profile.interests.length > 0 ? profile.interests.join('、') : '黄鹤楼'}比较感兴趣。今天想继续了解这个话题，还是探索新的方面呢？`;
+            }
+            
+            return greetingResponses[Math.floor(Math.random() * greetingResponses.length)];
+        }
+        
+        // 生成感谢响应
+        function generateThanksResponse() {
+            const emotion = window.aiAssistant.emotionalState.current;
+            const thanksResponses = [
+                '不客气！很高兴能帮助到您。如果您还有其他问题，随时可以问我。',
+                '您太客气了！作为您的黄鹤楼AI助手，我很乐意为您服务。还有其他想了解的吗？',
+                '不用谢！能为您提供有用的信息是我的荣幸。黄鹤楼还有许多精彩的故事，您想继续听吗？'
+            ];
+            
+            // 根据用户情感状态调整回应
+            if (emotion === 'happy') {
+                return '看到您这么开心，我也很高兴！能帮助到您是我的荣幸。还有什么我可以为您做的吗？';
+            } else if (emotion === 'excited') {
+                return '您太客气了！看到您这么期待，我很乐意为您介绍更多精彩内容。您想继续深入了解哪个方面呢？';
+            }
+            
+            return thanksResponses[Math.floor(Math.random() * thanksResponses.length)];
+        }
+        
+        // 生成告别响应
+        function generateFarewellResponse() {
+            const farewellResponses = [
+                '再见！感谢您的交流，希望您对黄鹤楼有了更深入的了解。祝您生活愉快，期待下次再见！',
+                '再见！如果您以后还有关于黄鹤楼的问题，随时欢迎回来咨询。祝您游览愉快！',
+                '再见！希望您能亲自来黄鹤楼游览，感受它的魅力。祝您一切顺利，期待下次交流！'
+            ];
+            
+            return farewellResponses[Math.floor(Math.random() * farewellResponses.length)];
+        }
+        
+        // 生成导航响应
+        function generateNavigationResponse() {
+            const responses = [
+                '关于前往黄鹤楼的交通方式，我可以从多个角度为您介绍：\n\n• 公共交通：您可以乘坐公交车14、19、515、521、529、530、572、578、584、596、608、717路到黄鹤楼站下车，或乘坐地铁4号线到首义路站步行约10分钟。\n\n• 自驾路线：如果您选择自驾，可以导航至"黄鹤楼停车场"，从武汉三镇都有明确的路标指示。停车场位于黄鹤楼南门附近，收费合理。\n\n• 周边路线：如果您计划游览多个景点，建议路线：黄鹤楼→武汉长江大桥→户部巷→昙华林→湖北省博物馆，这样可以高效游览武汉主要景点。\n\n您想了解哪种交通方式的更多细节吗？或者您是从哪个城市出发，我可以为您提供更具体的路线建议。',
+                
+                '前往黄鹤楼有多种交通方式，我来为您详细介绍：\n\n• 公共交通选择：公交线路非常丰富，包括14、19、515等多条线路直达黄鹤楼站。地铁4号线到首义路站后步行约10分钟也能到达，这是避开交通拥堵的好方法。\n\n• 自驾注意事项：自驾游客需要注意，黄鹤楼周边停车位有限，建议早点到达。停车场位于南门附近，工作日和周末的收费标准可能不同。\n\n• 景点串联游览：黄鹤楼与武汉长江大桥相距不远，可以安排在同一天游览。从黄鹤楼步行约15分钟可到达武汉长江大桥，欣赏长江美景。\n\n您是从武汉市区还是外地前来呢？我可以为您提供更精确的路线规划。',
+                
+                '让我为您规划前往黄鹤楼的最佳交通方案：\n\n• 经济实惠方案：乘坐公共交通是最经济的选择，单程费用只需2-4元。地铁4号线结合公交是最快捷的方式，全程约需40-50分钟。\n\n• 便捷舒适方案：出租车或网约车从武汉火车站到黄鹤楼约需30分钟，费用约30-50元，适合携带行李或家庭出游。\n\n• 观光体验方案：如果您是第一次来武汉，建议选择观光巴士，既能到达黄鹤楼，又能沿途欣赏武汉城市风光。\n\n• 特殊需求方案：如果是老年人或行动不便的游客，建议选择直达的公交路线或出租车，减少步行距离。\n\n您的出行需求和预算是什么呢？我可以为您定制最合适的交通方案。'
+            ];
+            
+            return responses[Math.floor(Math.random() * responses.length)];
+        }
+        
+        // 生成价格响应
+        function generatePricingResponse() {
+            const responses = [
+                '关于黄鹤楼的门票价格，我可以从多个角度为您介绍：\n\n• 基本票价：成人票80元/人，学生票40元/人（凭有效学生证件），老人票40元/人（60岁以上老人凭证件），身高1.2米以下儿童免费。\n\n• 特殊优惠：军人、残疾人凭证件免费；武汉市居民凭身份证享受半价优惠（特定时间段）；团队票（10人以上）可享受团体优惠。\n\n• 购票方式：可以现场购票，也可以通过"黄鹤楼"官方微信公众号或各大旅游平台提前预订，提前预订可能有优惠。\n\n• 联票选择：黄鹤楼与周边部分景点提供联票，价格更优惠，适合计划游览多个景点的游客。\n\n您想了解哪种票型的更多详情吗？或者需要我为您推荐最经济的购票方案？',
+                
+                '让我为您详细介绍黄鹤楼的门票价格和购票策略：\n\n• 标准票价分析：成人票80元/人，在同类5A级景区中属于中等水平。学生和老人享受半价优惠，体现了景区对特殊群体的关怀。\n\n• 省钱购票技巧：提前在网上预订通常可以享受5-10元的优惠；关注官方微信公众号，经常有优惠活动；非节假日期间游览，人少体验更好。\n\n• 性价比最高的方案：如果您计划在武汉游览多个景点，建议购买武汉旅游年卡或景点联票，虽然前期投入较大，但游览3-4个景点后就能回本。\n\n• 免费参观时机：每年特定日期（如博物馆日、旅游日等），黄鹤楼可能提供免费或优惠门票，关注官方通知可把握这些机会。\n\n您的游览计划和预算是怎样的呢？我可以为您推荐最合适的购票方案。',
+                
+                '关于黄鹤楼门票，我想为您提供全面的价格指南：\n\n• 票价构成解析：80元的门票包含了主楼参观、基本展览和观景服务。景区内的一些特殊展览或活动可能需要额外付费，但这些通常是临时性的。\n\n• 优惠政策详解：除了常规的学生、老人优惠外，教师、记者等特定职业在特定时间也可能享受优惠。武汉市居民在非节假日凭身份证可享受半价优惠。\n\n• 购票渠道比较：现场购票最直接但可能需要排队；官方微信公众号购票最可靠；第三方平台可能有额外优惠但需注意平台可靠性。\n\n• 时间与价格关系：旺季（4-10月）和淡季（11-3月）价格相同，但淡季游览体验更佳，人流少，拍照更方便。工作日比周末人少，体验更好。\n\n• 附加费用说明：门票不包含导游服务、语音导览（租金约10-20元）和特色纪念品，这些费用需要额外预算。\n\n您是首次游览还是再次来访？不同情况我可以提供不同的购票建议。'
+            ];
+            
+            return responses[Math.floor(Math.random() * responses.length)];
+        }
+        
+        // 生成时间响应
+        function generateScheduleResponse() {
+            const responses = [
+                '关于黄鹤楼的开放时间，我可以从多个角度为您介绍：\n\n• 常规开放时间：4月1日至10月31日（旺季）7:30-18:30；11月1日至3月31日（淡季）7:30-17:30。建议您提前规划好游览时间。\n\n• 最佳游览时段：上午9:00-11:00人流相对较少，拍照效果好；下午16:00-17:30可欣赏夕阳西下的美景，光线柔和适合拍照。\n\n• 特殊日期安排：节假日（春节、国庆等）通常会延长开放时间，具体时间会提前在官方渠道公布；极端天气（暴雨、大雪等）可能临时关闭或调整开放时间。\n\n• 游览时长建议：普通游览建议预留2-3小时；深度游览（包括所有展览和观景区域）建议预留4-5小时。\n\n您计划什么时候游览呢？我可以为您提供更具体的游览建议。',
+                
+                '让我为您详细解析黄鹤楼的开放时间和游览策略：\n\n• 开放时间变化规律：黄鹤楼实行季节性开放时间，主要考虑光照条件和游客体验。夏季延长开放时间让游客有更多时间欣赏夜景；冬季则缩短时间，主要是出于安全和维护考虑。\n\n• 错峰游览技巧：工作日上午10点前和下午3点后是人流量最少的时段；避开周末和节假日可以获得更好的游览体验；雨后初晴时空气清新，视野开阔，是拍照的绝佳时机。\n\n• 夜间游览信息：黄鹤楼在特定节假日和旅游旺季会开放夜游，灯光璀璨的夜景非常壮观，但需要额外购票且时间有限制。\n\n• 季节性特色：春季赏花、夏季观江、秋季看红叶、冬季赏雪景，不同季节的黄鹤楼有不同韵味，开放时间也会相应调整。\n\n• 天气影响：大雨、大雪、大风等恶劣天气可能导致临时关闭，建议您关注天气预报和景区官方通知。\n\n您的游览偏好是什么？喜欢热闹还是安静？我可以为您推荐最合适的游览时间。',
+                
+                '关于黄鹤楼的开放时间，我想为您提供全面的参观指南：\n\n• 时间规划策略：如果您是摄影爱好者，建议选择日出或日落时段；如果希望避开人流，工作日上午是最佳选择；家庭游客可以选择周末中午，人流适中且适合儿童活动。\n\n• 开放时间背后的考量：开放时间的设置综合考虑了文物保护需求（减少光照时间）、游客体验（保证充足游览时间）和安全因素（天黑前清场）。\n\n• 特殊活动时间：黄鹤楼会不定期举办文化活动（如诗词朗诵会、传统表演等），这些活动通常在特定时间段举行，可能影响正常开放时间。\n\n• 周边景点联动：黄鹤楼周边还有武汉长江大桥、户部巷等景点，合理安排时间可以将这些景点一并游览，提高时间利用效率。\n\n• 实用时间管理建议：建议您提前30分钟到达，预留充足时间购票和安检；游览时可以先登楼观景，再参观展览，这样即使时间紧张也不会错过核心体验。\n\n您计划游览多长时间？需要我为您设计一个详细的时间安排吗？'
+            ];
+            
+            return responses[Math.floor(Math.random() * responses.length)];
+        }
+        
+        // 生成天气响应
+        function generateWeatherResponse() {
+            const responses = [
+                '关于黄鹤楼的天气与游览，我可以从多个角度为您介绍：\n\n• 最佳季节：春季（3-5月）和秋季（9-11月）是游览黄鹤楼的最佳时间，此时气候宜人，风景优美。春季樱花盛开，秋季红叶满山，都是拍照的好时机。\n\n• 夏季游览：夏季较热，建议早上或傍晚游览，避开中午高温。记得做好防晒措施，多补充水分。夏季也是长江水位最高的时期，可以欣赏到壮阔的江景。\n\n• 冬季游览：冬季较冷，游客相对较少，可以享受更安静的游览体验。雪后的黄鹤楼格外美丽，但请注意保暖。冬季空气清澈，能见度高，远眺效果更佳。\n\n• 雨天游览：黄鹤楼有室内展览区域，小雨也可以游览。雨后的黄鹤楼云雾缭绕，别有一番韵味，但请注意安全。雨后初晴时，往往能看到彩虹和云海。\n\n您计划哪个季节来游览呢？我可以为您提供更详细的季节性游览建议。',
+                
+                '让我为您详细解析黄鹤楼的天气特点和游览策略：\n\n• 季节变化与景观：黄鹤楼四季景色各异，春季繁花似锦，夏季绿树成荫，秋季层林尽染，冬季银装素裹。每个季节都有独特的魅力，建议根据您的喜好选择游览时间。\n\n• 天气与摄影：晴天的蓝天白云是最佳背景；阴天的柔和光线适合拍摄建筑细节；雨后的云雾缭绕增添神秘感；雪景则如诗如画。不同天气条件下，黄鹤楼呈现不同风貌。\n\n• 特殊天气现象：黄鹤楼位于长江边，有时能看到江面雾气升腾的奇观；雨后初晴可能出现彩虹；冬季早晨可能有霜冻；夏季午后可能有雷阵雨，这些都是难得的体验。\n\n• 天气与舒适度：春秋两季温度适中，是最舒适的游览季节；夏季虽然炎热，但江风习习，傍晚时分很凉爽；冬季虽然寒冷，但游客稀少，可以更从容地参观。\n\n• 天气预报与准备：建议您提前关注武汉天气预报，根据天气情况准备合适的衣物和装备。晴天的防晒、雨天的雨具、冬天的保暖都是必要的。\n\n您是摄影爱好者还是普通游客？我可以根据您的需求提供更具体的天气游览建议。',
+                
+                '关于黄鹤楼的天气与游览，我想为您提供全面的指南：\n\n• 气候特点分析：武汉属于亚热带季风气候，四季分明，雨热同期。黄鹤楼位于长江边，受水体调节影响，夏季比市区凉爽一些，冬季则稍冷。\n\n• 季节性活动推荐：春季可以参加樱花节活动；夏季有纳凉文化活动；秋季有赏红叶活动；冬季有观雪景活动。每个季节都有独特的文化体验。\n\n• 天气与游览体验：晴朗天气下，从黄鹤楼顶可以远眺长江两岸，视野开阔；多云天气时，云层变化丰富，别有韵味；雨雾天气时，黄鹤楼若隐若现，如诗如画。\n\n• 特殊天气应对：夏季高温时，建议携带遮阳伞和充足的水；冬季寒冷时，注意保暖，特别是手部和脚部；雨天路滑，请小心行走；大风天气，高处风大，请注意安全。\n\n• 最佳拍照时间与天气：日出和日落时分光线最美，适合拍摄剪影；雨后初晴时空气清新，能见度高；雪景拍摄时，建议使用偏振镜减少雪面反光。\n\n• 天气与文化体验：不同天气条件下，黄鹤楼呈现不同的文化意境，晴天豪迈，雨天婉约，雪景清雅，雾景神秘，每种天气都能带来独特的文化感受。\n\n您对哪种天气条件下的黄鹤楼最感兴趣？我可以为您设计专门的游览方案。'
+            ];
+            
+            return responses[Math.floor(Math.random() * responses.length)];
+        }
+        
+        // 生成推荐响应
+        function generateRecommendationResponse(topics) {
+            const profile = window.aiAssistant.userProfile;
+            
+            // 根据用户兴趣提供个性化推荐
+            if (topics.includes('history') && profile.interests.includes('history')) {
+                const responses = [
+                    '基于您对历史的兴趣，我特别推荐您关注黄鹤楼的"七建七毁"历史，每次重建都反映了不同时代的建筑风格和文化特点。您还可以参观楼内的历史展览，了解黄鹤楼从军事瞭望塔到文化地标的演变过程。需要我详细介绍其中某个历史时期吗？',
+                    '作为历史爱好者，您一定会对黄鹤楼的历史变迁感兴趣。黄鹤楼始建于三国时期，距今已有1700多年历史，历经七次重建，每一次重建都反映了不同时代的建筑风格和文化特点。您想了解哪个历史时期的黄鹤楼呢？',
+                    '从历史角度看，黄鹤楼不仅是一座建筑，更是武汉城市发展的见证者。它最初是军事瞭望塔，后来逐渐演变为文化地标，见证了武汉乃至中国的历史变迁。您想了解黄鹤楼在哪个历史时期的故事呢？'
+                ];
+                return responses[Math.floor(Math.random() * responses.length)];
+            }
+            
+            if (topics.includes('architecture') && profile.interests.includes('architecture')) {
+                const responses = [
+                    '根据您对建筑的兴趣，我推荐您重点关注黄鹤楼的仿木结构设计，虽然是钢筋混凝土建造，但外观完全模仿古代木结构建筑。特别要注意观察屋顶的葫芦形宝顶，它不仅是装饰，还有避雷的实际功能。您想了解黄鹤楼的哪个建筑细节呢？',
+                    '作为建筑爱好者，您一定会欣赏黄鹤楼的建筑艺术。黄鹤楼主楼高51.4米，共五层，外观为仿木结构，实际为钢筋混凝土建造，体现了现代技术与传统形式的结合。您想了解黄鹤楼的哪个建筑特点呢？',
+                    '从建筑学角度看，黄鹤楼是中国古代楼阁式建筑的杰出代表。它采用飞檐翘角的设计，气势恢宏，体现了中国传统建筑的审美特点。您对黄鹤楼的哪个建筑细节最感兴趣呢？'
+                ];
+                return responses[Math.floor(Math.random() * responses.length)];
+            }
+            
+            if (topics.includes('culture') && profile.interests.includes('culture')) {
+                const responses = [
+                    '基于您对文化的兴趣，我强烈推荐您了解黄鹤楼的诗词文化，特别是崔颢的《黄鹤楼》和李白的《黄鹤楼送孟浩然之广陵》。这些诗词不仅文学价值高，还反映了不同时代文人对黄鹤楼的情感。您想深入了解哪位诗人的作品呢？',
+                    '作为文化爱好者，您一定会被黄鹤楼丰富的文化内涵所吸引。黄鹤楼是中国诗词文化的重要载体，崔颢、李白等著名诗人都曾在此留下佳作，形成了丰富的诗词文化。您想了解黄鹤楼文化的哪个方面呢？',
+                    '从文化角度看，黄鹤楼不仅是一座建筑，更是中华文化的重要符号。它象征着武汉的城市精神，也代表着中国传统文化的精髓。您想了解黄鹤楼文化的哪个方面呢？'
+                ];
+                return responses[Math.floor(Math.random() * responses.length)];
+            }
+            
+            // 通用推荐
+            const responses = [
+                {
+                    title: '多角度推荐',
+                    content: '根据不同游客的需求，我为您推荐以下游览重点：\n\n• 历史爱好者：重点关注黄鹤楼的"七建七毁"历史，每次重建都反映了不同时代的建筑风格和文化特点。\n\n• 建筑爱好者：观察黄鹤楼的仿木结构设计，虽然是钢筋混凝土建造，但外观完全模仿古代木结构建筑。\n\n• 文化爱好者：不要错过黄鹤楼的诗词文化，特别是崔颢的《黄鹤楼》和李白的《黄鹤楼送孟浩然之广陵》。\n\n• 摄影爱好者：最佳拍摄点包括主楼顶层俯瞰长江、楼前广场全景，以及从长江大桥远眺黄鹤楼。\n\n• 家庭游客：建议安排2-3小时的游览时间，可以让孩子了解中国传统文化，同时欣赏长江美景。',
+                    question: '您对哪个方面的推荐最感兴趣呢？'
+                },
+                {
+                    title: '深度体验推荐',
+                    content: '如果您希望获得更深度的游览体验，我建议您：\n\n• 提前了解黄鹤楼的历史背景，这样参观时会更有感触\n\n• 准备一部相机，记录下黄鹤楼的精美建筑细节和壮丽景色\n\n• 安排充足的时间，建议至少2-3小时，不要匆忙游览\n\n• 结合周边景点，如武汉长江大桥、户部巷等，安排一日游行程\n\n• 选择合适的时间，春季和秋季气候宜人，是游览的最佳季节',
+                    question: '您想了解哪个方面的更多详情呢？'
+                },
+                {
+                    title: '个性化推荐',
+                    content: '根据您的兴趣和需求，我为您量身定制以下推荐：\n\n• 如果您是文化爱好者，建议重点关注黄鹤楼的诗词文化和历史展览\n\n• 如果您是建筑爱好者，不要错过观察黄鹤楼的仿木结构和屋顶设计\n\n• 如果您是摄影爱好者，最佳拍摄点是主楼顶层和长江大桥\n\n• 如果您是美食爱好者，可以到附近的户部巷品尝武汉特色小吃\n\n• 如果您是家庭游客，建议安排适合孩子的互动体验',
+                    question: '您想了解哪种类型的推荐呢？'
+                }
+            ];
+            
+            const selectedResponse = responses[Math.floor(Math.random() * responses.length)];
+            return `${selectedResponse.title}\n\n${selectedResponse.content}\n\n${selectedResponse.question}`;
+        }
+        
+        // 生成摄影响应
+        function generatePhotographyResponse() {
+            const responses = [
+                {
+                    title: '多角度摄影指南',
+                    content: '关于黄鹤楼的摄影技巧，我为您提供以下建议：\n\n• 最佳拍摄点：主楼顶层俯瞰长江全景、楼前广场拍摄黄鹤楼全景、从长江大桥远眺黄鹤楼、白云阁拍摄黄鹤楼侧面。\n\n• 最佳时间：日出和日落时分光线最美，可以拍摄到黄鹤楼的金色轮廓；晴天的蓝天白云是最佳背景。\n\n• 拍摄技巧：使用广角镜头可以捕捉黄鹤楼与长江的壮丽景色；长焦镜头适合拍摄建筑细节；傍晚时分可以尝试长时间曝光拍摄夜景。\n\n• 季节特色：春季可以拍摄樱花与黄鹤楼的组合；秋季红叶映衬下的黄鹤楼格外美丽；雪后的黄鹤楼如诗如画。',
+                    question: '您是专业摄影师还是业余爱好者呢？我可以为您提供更具体的拍摄建议。'
+                },
+                {
+                    title: '专业摄影技巧',
+                    content: '如果您是摄影爱好者，这些专业技巧可能会帮到您：\n\n• 构图技巧：利用前景元素（如树木、栏杆）增加画面层次感；尝试不同角度（低角度仰拍、高角度俯拍）展现黄鹤楼的气势。\n\n• 光线运用：黄金时段（日出后和日落前1小时）光线最柔和；逆光拍摄可以创造剪影效果；阴天适合拍摄建筑细节。\n\n• 器材建议：广角镜头（16-35mm）适合拍摄全景；中长焦镜头（70-200mm）适合拍摄建筑细节；三脚架是拍摄夜景的必备装备。\n\n• 后期处理：适当提高对比度突出建筑线条；调整色温使画面更自然；裁剪时注意保持三分法构图原则。',
+                    question: '您想了解哪个方面的摄影技巧呢？'
+                },
+                {
+                    title: '四季摄影攻略',
+                    content: '不同季节的黄鹤楼各有特色，以下是四季摄影攻略：\n\n• 春季：樱花盛开时是最佳拍摄季节，建议使用大光圈镜头虚化背景，突出樱花与黄鹤楼的结合；雨后黄鹤楼更显古朴，适合拍摄水墨画风格作品。\n\n• 夏季：虽然炎热但光线充足，适合拍摄清晰明亮的建筑照片；傍晚时分的晚霞与黄鹤楼相映成趣；雷雨后的彩虹是难得的拍摄机会。\n\n• 秋季：红叶映衬下的黄鹤楼格外美丽，建议使用偏振镜增强色彩饱和度；秋高气爽的日子能见度高，适合拍摄远眺长江的全景。\n\n• 冬季：雪后的黄鹤楼如诗如画，建议使用曝光补偿避免雪景过曝；雾气缭绕时可以拍摄富有意境的作品；冬至前后可以拍摄黄鹤楼的日出日落。',
+                    question: '您计划哪个季节来拍摄呢？我可以为您提供更具体的建议。'
+                }
+            ];
+            
+            const selectedResponse = responses[Math.floor(Math.random() * responses.length)];
+            return `${selectedResponse.title}\n\n${selectedResponse.content}\n\n${selectedResponse.question}`;
+        }
+        
+        // 生成美食响应
+        function generateFoodResponse() {
+            const responses = [
+                {
+                    title: '多角度美食指南',
+                    content: '关于黄鹤楼周边的美食，我为您提供以下推荐：\n\n• 黄鹤楼内：楼内有茶室和简餐厅，提供武汉特色小吃和茶点，价格略高但方便。\n\n• 周边美食：户部巷是武汉著名的小吃街，距离黄鹤楼步行约10分钟，有热干面、豆皮、鸭脖、汤包等特色美食。\n\n• 武汉特色：必尝美食包括热干面、豆皮、武昌鱼、鸭脖子、汤包、面窝等，这些都是武汉的传统美食。\n\n• 用餐建议：建议游览前在户部巷品尝当地小吃，游览结束后可以在附近找一家餐厅享用正餐。',
+                    question: '您对哪种类型的美食比较感兴趣呢？我可以为您提供更具体的餐厅推荐。'
+                },
+                {
+                    title: '武汉特色美食深度介绍',
+                    content: '武汉有着丰富的美食文化，以下是您不容错过的特色美食：\n\n• 热干面：武汉最著名的小吃，面条劲道，配以芝麻酱、葱花、萝卜干等调料，口感丰富。\n\n• 豆皮：武汉传统早餐，外皮金黄酥脆，内馅有糯米、肉丁、香菇等，营养丰富。\n\n• 武昌鱼：因毛泽东的"才饮长沙水，又食武昌鱼"而闻名，肉质鲜嫩，清蒸最佳。\n\n• 鸭脖子：武汉特色小吃，麻辣鲜香，是下酒佳品，周黑鸭是知名品牌。\n\n• 汤包：皮薄汁多，鲜美可口，小桃园汤包是老字号。\n\n• 面窝：武汉传统早点，外形似甜甜圈，外酥内软，配豆浆是绝配。',
+                    question: '您想了解哪种美食的更多详情，或者需要推荐具体餐厅吗？'
+                },
+                {
+                    title: '美食地图与用餐攻略',
+                    content: '为您规划黄鹤楼周边美食路线，让您的味蕾之旅更加完美：\n\n• 早餐推荐：游览前可在户部巷品尝热干面、豆皮、面窝等武汉特色早餐，开启美好一天。\n\n• 午餐选择：黄鹤楼内茶室提供简餐，或到附近的江汉路步行街，那里有更多餐厅选择。\n\n• 下午茶：黄鹤楼内茶室是最佳选择，可以品茶赏景，体验传统文化。\n\n• 晚餐推荐：可以到江汉路或光谷广场，那里有各种档次的餐厅，从武汉菜到全国各地美食应有尽有。\n\n• 夜宵选择：武汉的夜生活丰富，江汉路、光谷等地都有夜市，可以品尝到各种武汉特色小吃。',
+                    question: '您计划哪个时间段用餐呢？我可以为您推荐合适的餐厅。'
+                }
+            ];
+            
+            const selectedResponse = responses[Math.floor(Math.random() * responses.length)];
+            return `${selectedResponse.title}\n\n${selectedResponse.content}\n\n${selectedResponse.question}`;
+        }
+        
+        // 生成住宿响应
+        function generateAccommodationResponse() {
+            const responses = [
+                {
+                    title: "多角度住宿推荐",
+                    content: "黄鹤楼周边住宿选择丰富，适合不同预算和需求的游客。豪华酒店如武汉万达瑞华酒店、香格里拉大酒店，距离黄鹤楼约15分钟车程，提供高端服务和舒适体验。中档酒店如如家、汉庭等连锁品牌在黄鹤楼附近有多家分店，价格适中，交通便利。经济型住宿包括青年旅社和特色民宿，适合预算有限的旅行者，同时也能体验当地生活风情。建议选择靠近地铁站或公交站的酒店，方便前往黄鹤楼和其他景点。",
+                    question: "您的预算大概是多少呢？我可以为您推荐最合适的住宿选择。"
+                },
+                {
+                    title: "黄鹤楼周边住宿深度解析",
+                    content: "如果您追求高品质住宿体验，武汉万达瑞华酒店和香格里拉大酒店是理想选择，这两家五星级酒店设施完善，服务一流，部分房间还能远眺黄鹤楼景观。对于商务出行或家庭旅游，中档酒店如全季、桔子水晶等品牌性价比较高，不仅位置便利，还提供免费早餐和商务服务。背包客和年轻旅行者可以考虑黄鹤楼附近的青年旅社，如武汉国际青年旅舍，价格实惠，还能结识来自世界各地的旅行者。提前预订通常能享受10-20%的折扣，特别是在旅游淡季。",
+                    question: "您计划在武汉停留几天？这样我可以帮您规划更合适的住宿方案。"
+                },
+                {
+                    title: "黄鹤楼住宿全方位指南",
+                    content: "黄鹤楼位于武汉三镇交汇处，周边住宿分布广泛。武昌区是首选，这里距离黄鹤楼最近，有各类酒店可选。江岸区的汉口江滩附近也有不少精品酒店，可以欣赏长江夜景，距离黄鹤楼约20分钟车程。对于喜欢文化氛围的游客，推荐选择昙华林或户部巷附近的民宿，这些区域保留了老武汉的风貌，步行即可到达黄鹤楼。住宿价格方面，经济型约150-300元/晚，中档约300-600元/晚，豪华型约800-2000元/晚。建议提前2-3周预订，特别是在节假日期间。",
+                    question: "您对住宿有什么特殊要求吗？比如安静程度、餐饮需求或者交通便利性？"
+                }
+            ];
+            
+            const randomIndex = Math.floor(Math.random() * responses.length);
+            const selectedResponse = responses[randomIndex];
+            
+            return `关于黄鹤楼周边的住宿，我为您提供${selectedResponse.title}：\n\n${selectedResponse.content}\n\n${selectedResponse.question}`;
+        }
+        
+        // 生成购物响应
+        function generateShoppingResponse() {
+            const responses = [
+                {
+                    title: "多角度购物指南",
+                    content: "黄鹤楼周边购物选择丰富，满足不同游客的需求。黄鹤楼内有官方纪念品商店，出售高品质的黄鹤楼模型、书籍、明信片和文创产品，虽然价格略高但质量有保证。户部巷和昙华林是购物热门地点，这里有众多特色小店，出售武汉特产和手工艺品，价格相对实惠。武汉特产推荐购买热干面、鸭脖子、武昌鱼、孝感麻糖和青山麻烘糕等。文创产品方面，黄鹤楼主题的书签、笔记本、手机壳和T恤等很有特色，是很好的纪念品选择。",
+                    question: "您对哪种类型的商品比较感兴趣呢？我可以为您提供更具体的购物建议。"
+                },
+                {
+                    title: "黄鹤楼购物深度解析",
+                    content: "如果您追求高品质纪念品，黄鹤楼五楼的官方商店是最佳选择，这里有独家设计的黄鹤楼模型和限量版文创产品，虽然价格较高但具有收藏价值。对于喜欢传统工艺的游客，推荐昙华林的手工剪纸店和陶瓷工作室，可以购买到艺术家亲手制作的作品。美食爱好者不要错过户部巷的武汉特产店，这里的热干面和鸭脖子都是真空包装，方便携带。购买时建议货比三家，特别是在小商店购物时可以适当讨价还价。一般来说，纪念品商店的价格比外面小店高出20-30%，但品质更有保障。",
+                    question: "您的购物预算大概是多少呢？这样我可以为您推荐最合适的购物地点。"
+                },
+                {
+                    title: "黄鹤楼购物全方位攻略",
+                    content: "黄鹤楼周边购物区域主要分为三类：景区内购物、文化街区购物和商业区购物。景区内购物以黄鹤楼官方商店为主，营业时间与景区同步，商品以黄鹤楼主题为主。文化街区购物包括户部巷和昙华林，营业时间一般到晚上9-10点，商品种类更加丰富，包括武汉特产、手工艺品和文创产品。商业区购物如武汉广场、群光广场等大型商场，距离黄鹤楼约20分钟车程，商品种类最全。购物时间建议安排在游览黄鹤楼后的下午或晚上，这样可以根据兴趣和时间灵活选择。记得保留购物小票，部分商品可以办理退税。",
+                    question: "您计划购买什么类型的纪念品呢？是食品、工艺品还是文创产品？"
+                }
+            ];
+            
+            const randomIndex = Math.floor(Math.random() * responses.length);
+            const selectedResponse = responses[randomIndex];
+            
+            return `关于黄鹤楼周边的购物，我为您提供${selectedResponse.title}：\n\n${selectedResponse.content}\n\n${selectedResponse.question}`;
+        }
+        
+        // 生成活动响应
+        function generateEventsResponse() {
+            const responses = [
+                {
+                    title: "多角度文化活动介绍",
+                    content: "黄鹤楼全年举办丰富多彩的文化活动，为游客提供深度的文化体验。传统节日是活动高峰期，春节期间有盛大的灯会和文化表演，展示中国传统年俗；中秋节举办赏月活动，游客可以在黄鹤楼上欣赏明月；重阳节则有登高活动，延续古老传统。平时不定期举办诗词朗诵会、书画展览、传统音乐表演等文化活动，可以关注官方通知获取最新信息。季节性活动也很有特色，春季有花展，秋季有摄影比赛，冬季有灯展，不同季节有不同的特色活动。",
+                    question: "您计划什么时候来游览呢？我可以为您提供更具体的活动信息。"
+                },
+                {
+                    title: "黄鹤楼文化活动深度解析",
+                    content: "黄鹤楼的文化活动分为常规活动和特别活动两类。常规活动包括每周六下午的传统音乐表演，演奏古琴、琵琶等传统乐器；每月第一个周日的诗词朗诵会，邀请当地文学爱好者朗诵与黄鹤楼相关的诗词作品。特别活动通常与节假日相关，如春节的'黄鹤楼灯会'持续半个月，展示各种传统灯笼和灯谜；中秋节的'月满黄鹤楼'活动，包括赏月、品茶和诗词欣赏；国庆期间的'黄鹤楼文化节'，则集中展示武汉地方文化。黄鹤楼内还经常举办历史文物展览、艺术展览等，每次游览都可能有新的发现。建议关注黄鹤楼官方网站或微信公众号获取最新活动信息。",
+                    question: "您对哪种类型的活动最感兴趣呢？是传统表演、展览还是节庆活动？"
+                },
+                {
+                    title: "黄鹤楼活动参与全方位指南",
+                    content: "参与黄鹤楼文化活动有多种方式。部分活动如常规展览包含在门票内，无需额外付费；特别活动如灯会、文化节等可能需要单独购票，价格通常在30-100元之间。活动时间安排上，日常表演多在下午2-4点，节庆活动则在晚上6-9点举行，特别是灯会活动在夜晚效果最佳。参与方式包括现场直接参与和提前预约两种，热门活动如名家讲座、特殊展览建议提前预约。摄影爱好者可以参加黄鹤楼定期举办的摄影比赛，优秀作品有机会在景区内展出。带孩子的家庭可以参加亲子文化活动，如传统手工艺体验、诗词学习等，寓教于乐。活动期间人流较大，建议提前到达，避开高峰期。",
+                    question: "您是希望观赏活动还是参与互动体验呢？我可以为您推荐最合适的活动类型。"
+                }
+            ];
+            
+            const randomIndex = Math.floor(Math.random() * responses.length);
+            const selectedResponse = responses[randomIndex];
+            
+            return `关于黄鹤楼的文化活动，我为您提供${selectedResponse.title}：\n\n${selectedResponse.content}\n\n${selectedResponse.question}`;
+        }
+        
+        // 生成主题响应
+        function generateTopicResponse(topics) {
+            // 根据主题生成多角度回答
+            let response = '';
+            
+            if (topics.includes('history')) {
+                response += '关于黄鹤楼的历史，我可以从多个角度为您介绍：\n\n';
+                response += '• 建造历史：黄鹤楼始建于三国时期，距今已有1700多年历史，历经七次重建，每一次重建都反映了不同时代的建筑风格和文化特点。\n\n';
+                response += '• 历史意义：黄鹤楼最初是军事瞭望塔，后来逐渐演变为文化地标，见证了武汉乃至中国的历史变迁。\n\n';
+                response += '• 历史人物：许多历史名人都曾登临黄鹤楼，如崔颢、李白、白居易等，留下了大量诗词作品。\n\n';
+                response += '• 历史事件：黄鹤楼见证了多个重要历史事件，如太平天国运动、辛亥革命等。\n\n';
+                response += '您想了解哪个方面的历史细节呢？';
+            } else if (topics.includes('architecture')) {
+                response += '关于黄鹤楼的建筑特色，我可以从多个角度为您介绍：\n\n';
+                response += '• 结构特点：黄鹤楼主楼高51.4米，共五层，外观为仿木结构，实际为钢筋混凝土建造，体现了现代技术与传统形式的结合。\n\n';
+                response += '• 建筑风格：黄鹤楼采用中国古代楼阁式建筑风格，飞檐翘角，气势恢宏，体现了中国传统建筑的审美特点。\n\n';
+                response += '• 艺术价值：黄鹤楼的建筑融合了绘画、雕塑、书法等多种艺术形式，是中国传统建筑艺术的集大成者。\n\n';
+                response += '• 建筑细节：黄鹤楼的屋顶、斗拱、彩绘等细节都蕴含着丰富的文化内涵和象征意义。\n\n';
+                response += '您对黄鹤楼的哪个建筑细节最感兴趣呢？';
+            } else if (topics.includes('culture')) {
+                response += '关于黄鹤楼的文化内涵，我可以从多个角度为您介绍：\n\n';
+                response += '• 诗词文化：黄鹤楼是中国诗词文化的重要载体，崔颢的《黄鹤楼》和李白的《黄鹤楼送孟浩然之广陵》等作品脍炙人口。\n\n';
+                response += '• 传说故事：黄鹤楼有许多美丽的传说，如"仙人乘鹤"、"吕洞宾三醉黄鹤楼"等，丰富了黄鹤楼的文化内涵。\n\n';
+                response += '• 象征意义：黄鹤楼象征着武汉的城市精神，也代表着中国传统文化的精髓，是中华文化的重要符号。\n\n';
+                response += '• 现代影响：黄鹤楼文化影响了现代文学、艺术、影视等多个领域，成为中华文化的重要元素。\n\n';
+                response += '您想了解黄鹤楼文化的哪个方面呢？';
+            } else if (topics.includes('tourism')) {
+                response += '关于黄鹤楼的旅游信息，我可以从多个角度为您介绍：\n\n';
+                response += '• 游览路线：建议您从一楼开始，逐层参观，最后到顶层俯瞰长江全景，全程约需2-3小时。\n\n';
+                response += '• 最佳时间：春季和秋季是游览黄鹤楼的最佳季节，气候宜人，景色优美；建议早上8:00-10:00或下午16:00-17:30游览，避开人流高峰。\n\n';
+                response += '• 拍摄技巧：最佳拍摄点包括主楼顶层俯瞰长江、楼前广场全景，以及从长江大桥远眺黄鹤楼；日出和日落时分光线最美。\n\n';
+                response += '• 周边景点：可以结合武汉长江大桥、户部巷、昙华林、湖北省博物馆等景点，安排一日游或多日游行程。\n\n';
+                response += '您想了解哪个方面的旅游信息呢？';
+            } else if (topics.includes('legends')) {
+                response += '关于黄鹤楼的传说故事，我可以从多个角度为您介绍：\n\n';
+                response += '• 仙人乘鹤：传说古代有仙人驾鹤经过此地，因此得名"黄鹤楼"，这是黄鹤楼最著名的传说。\n\n';
+                response += '• 吕洞宾三醉黄鹤楼：传说八仙之一的吕洞宾曾三次醉酒黄鹤楼，留下了许多有趣的故事。\n\n';
+                response += '• 崔颢题诗：传说唐代诗人崔颢在黄鹤楼题写《黄鹤楼》一诗后，李白见此诗赞叹不已，留下了"眼前有景道不得，崔颢题诗在上头"的佳话。\n\n';
+                response += '• 历史传说：黄鹤楼还有许多与历史人物相关的传说，如岳飞、朱元璋等都与黄鹤楼有着不解之缘。\n\n';
+                response += '您想听哪个传说故事呢？';
+            } else if (topics.includes('poetry')) {
+                response += '关于黄鹤楼的诗词文化，我可以从多个角度为您介绍：\n\n';
+                response += '• 经名篇：崔颢的《黄鹤楼》、李白的《黄鹤楼送孟浩然之广陵》、白居易的《黄鹤楼》等都是脍炙人口的名篇。\n\n';
+                response += '• 诗词主题：黄鹤楼诗词主题多样，有抒发思乡之情、描绘壮丽景色、表达人生感悟等，体现了中国古典诗词的丰富内涵。\n\n';
+                response += '• 文人墨客：历代文人墨客登临黄鹤楼，留下了大量诗词作品，形成了独特的黄鹤楼诗词文化。\n\n';
+                response += '• 现代创作：黄鹤楼也激发了许多现代诗人的创作灵感，现代诗歌中也有不少以黄鹤楼为主题的作品。\n\n';
+                response += '您想了解哪位诗人的作品，或者哪个主题的诗词呢？';
+            } else {
+                // 多主题综合回答
+                response += '关于您提到的多个方面，我可以为您提供一个综合性的介绍：\n\n';
+                response += '• 历史与建筑：黄鹤楼始建于三国时期，历经七次重建，现在的黄鹤楼是1985年重建的，采用了现代技术但保持了传统建筑风格。\n\n';
+                response += '• 文化与诗词：黄鹤楼是中国诗词文化的重要载体，崔颢、李白等著名诗人都曾在此留下佳作，形成了丰富的诗词文化。\n\n';
+                response += '• 传说与故事：黄鹤楼有许多美丽的传说，如"仙人乘鹤"、"吕洞宾三醉黄鹤楼"等，丰富了其文化内涵。\n\n';
+                response += '• 旅游与体验：黄鹤楼是武汉的标志性景点，登楼可俯瞰长江全景，是了解武汉历史文化的绝佳地点。\n\n';
+                response += '您想深入了解哪个方面呢？';
+            }
+            
+            return response;
+        }
+        
+        // 生成身份响应
+        function generateIdentityResponse() {
+            const profile = window.aiAssistant.userProfile;
+            const interactionCount = profile.interactionCount;
+            
+            let response = '我是黄鹤楼AI助手，一个专门为黄鹤楼设计的智能向导。';
+            
+            if (interactionCount > 5) {
+                response += '我们已经交流过多次了，我很高兴能继续为您服务。';
+            }
+            
+            response += '我不仅熟悉黄鹤楼的历史文化、建筑特色、旅游信息，还能根据您的兴趣提供个性化推荐。';
+            
+            response += '虽然我的知识主要集中在黄鹤楼相关内容，但我很乐意与您交流各种话题！';
+            
+            return response;
+        }
+        
+        // 生成能力响应
+        function generateCapabilityResponse() {
+            const responses = [
+                {
+                    title: "多角度服务介绍",
+                    content: "作为黄鹤楼AI助手，我可以为您提供全方位的服务。在历史文化方面，我可以介绍黄鹤楼的历史背景、文化内涵、诗词典故等，让您深入了解这座千年名楼的底蕴。在建筑特色方面，我可以讲解黄鹤楼的建筑风格、结构特点、艺术价值等，帮助您欣赏中国古代建筑的魅力。在旅游指南方面，我可以提供开放时间、门票价格、交通路线、游览建议等实用信息，让您的游览更加顺畅。此外，我还能根据您的兴趣提供个性化推荐，介绍黄鹤楼周边的美食、住宿、购物、景点等，以及提供黄鹤楼举办的文化活动、展览、演出等信息。",
+                    question: "您想体验哪种服务呢？"
+                },
+                {
+                    title: "黄鹤楼AI助手能力深度解析",
+                    content: "我的核心能力可以分为四大类：知识讲解、旅游服务、个性化推荐和智能对话。在知识讲解方面，我不仅掌握黄鹤楼的基本信息，还能深入解读历史事件、建筑细节、诗词典故和文化内涵。在旅游服务方面，我可以提供从行程规划到具体游览建议的全流程服务，包括最佳游览时间、拍照技巧、避峰策略等实用信息。在个性化推荐方面，我会根据您的兴趣和需求，推荐最适合的游览路线、周边景点和文化活动。在智能对话方面，我可以理解您的情感状态，提供有温度的交流，分享有趣的故事和传说，让您的黄鹤楼之旅更加丰富和有意义。",
+                    question: "您希望我以什么方式为您服务呢？是提供详细信息，还是帮您规划行程？"
+                },
+                {
+                    title: "黄鹤楼AI助手使用指南",
+                    content: "使用黄鹤楼AI助手非常简单。您可以直接向我提问，比如'黄鹤楼的历史'、'如何到达黄鹤楼'、'黄鹤楼周边有什么美食'等。我也能理解更复杂的请求，如'帮我规划一个黄鹤楼一日游行程'、'推荐适合带孩子的黄鹤楼游览路线'等。如果您对特定方面感兴趣，可以告诉我，比如'我对黄鹤楼的诗词很感兴趣'，我会为您提供相关的诗词赏析和文化背景。我还能根据您的情感状态提供不同类型的回应，无论是需要实用信息还是想听有趣故事，我都能满足您的需求。此外，我会记住我们的对话内容，随着交流深入，提供更加个性化的服务。",
+                    question: "您想先了解黄鹤楼的哪个方面呢？我可以为您提供最适合的介绍方式。"
+                }
+            ];
+            
+            const randomIndex = Math.floor(Math.random() * responses.length);
+            const selectedResponse = responses[randomIndex];
+            
+            return `作为黄鹤楼AI助手，我为您提供${selectedResponse.title}：\n\n${selectedResponse.content}\n\n${selectedResponse.question}`;
+        }
+        
+        // 生成默认响应
+        function generateDefaultResponse(analysis) {
+            const profile = window.aiAssistant.userProfile;
+            const emotion = window.aiAssistant.emotionalState.current;
+            
+            // 根据用户情感状态调整回应
+            if (emotion === 'sad') {
+                return '我理解您的感受。虽然我不能直接解决您的问题，但我想分享一个关于黄鹤楼的温暖故事：传说黄鹤楼是仙人费祎驾鹤升天的地方，象征着希望和重生。希望这个故事能给您带来一些慰藉。您想了解更多关于黄鹤楼的传说吗？';
+            }
+            
+            if (emotion === 'worried') {
+                return '我理解您的担忧。黄鹤楼历经千年风雨，见证了无数历史变迁，它告诉我们困难终将过去，美好终会到来。您想听听黄鹤楼历史上克服困难的故事吗？';
+            }
+            
+            // 根据用户兴趣提供个性化回应
+            if (profile.interests.length > 0) {
+                const interest = profile.interests[Math.floor(Math.random() * profile.interests.length)];
+                return `这是一个有趣的话题！虽然我主要专注于黄鹤楼相关知识，但我注意到您对${interest}比较感兴趣。我可以从${interest}的角度为您介绍黄鹤楼，您想听听吗？`;
+            }
+            
+            // 默认回应
+            const defaultResponses = [
+                '这是一个有趣的话题！虽然我主要专注于黄鹤楼相关知识，但我很乐意与您交流。您想了解黄鹤楼的哪个方面呢？比如它的历史、建筑特色，还是游览指南？',
+                '感谢您的分享！作为黄鹤楼AI助手，我最擅长的是介绍黄鹤楼的历史文化和旅游信息。如果您对黄鹤楼感兴趣，我很乐意为您详细介绍！',
+                '您的问题很有意思！虽然我不能提供这方面的专业信息，但我想到了黄鹤楼的一个有趣故事：黄鹤楼与岳阳楼、滕王阁并称为"江南三大名楼"，您想了解更多关于它们的故事吗？',
+                '我理解您的问题！作为黄鹤楼AI助手，我的知识主要集中在黄鹤楼相关内容。不过，我很乐意与您聊聊黄鹤楼的文化价值，它被誉为"天下江山第一楼"，您想了解更多吗？'
+            ];
+            
+            return defaultResponses[Math.floor(Math.random() * defaultResponses.length)];
+        }
+        
+        // 获取历史知识响应
+        function getHistoryKnowledgeResponse() {
+            const historyFacts = [
+                '黄鹤楼始建于三国时期（公元223年），最初是吴国孙权为了瞭望敌情而建的军事瞭望塔。',
+                '黄鹤楼历史上经历了"七建七毁"，现存建筑是1985年重建的，位于蛇山之巅，海拔高度61.7米。',
+                '唐代是黄鹤楼的鼎盛时期，崔颢的《黄鹤楼》诗使它名扬天下，被誉为"天下江山第一楼"。',
+                '明清时期，黄鹤楼成为文人墨客聚集地，留下了大量诗词歌赋，成为中华文化的重要象征。',
+                '黄鹤楼的名字来源于一个美丽的传说：仙人费祎在此驾鹤升天，后人为了纪念他而建此楼。'
+            ];
+            
+            const fact = historyFacts[Math.floor(Math.random() * historyFacts.length)];
+            return `关于黄鹤楼的历史，我想分享一个有趣的事实：${fact}\n\n您想了解黄鹤楼的哪个历史时期呢？比如三国时期、唐代鼎盛期，还是明清时期？`;
+        }
+        
+        // 获取建筑知识响应
+        function getArchitectureKnowledgeResponse() {
+            const architectureFacts = [
+                '现在的黄鹤楼是钢筋混凝土仿木结构建筑，外观完全模仿古代木结构建筑，但内部有现代设施。',
+                '黄鹤楼主楼高51.4米，共有五层，每层都有不同的展览内容和观景视角。',
+                '黄鹤楼的屋顶采用中国传统的歇山顶设计，覆盖黄色琉璃瓦，象征皇家的尊贵地位。',
+                '黄鹤楼的葫芦形宝顶不仅是装饰，还有避雷的实际功能，体现了古人的智慧。',
+                '黄鹤楼内部有螺旋楼梯和电梯，方便游客上下，同时保留了古代建筑的韵味。'
+            ];
+            
+            const fact = architectureFacts[Math.floor(Math.random() * architectureFacts.length)];
+            return `关于黄鹤楼的建筑特色，我想分享一个有趣的事实：${fact}\n\n您对黄鹤楼的哪个建筑特点感兴趣呢？比如整体结构、屋顶设计，还是内部装饰？`;
+        }
+        
+        // 获取文化知识响应
+        function getCultureKnowledgeResponse() {
+            const cultureFacts = [
+                '黄鹤楼与岳阳楼、滕王阁并称为"江南三大名楼"，是中国古代建筑的杰出代表。',
+                '崔颢的《黄鹤楼》诗被誉为"千古绝唱"，诗中"昔人已乘黄鹤去，此地空余黄鹤楼"成为千古名句。',
+                '李白曾写下《黄鹤楼送孟浩然之广陵》，诗中"孤帆远影碧空尽，唯见长江天际流"描绘了壮丽的长江景色。',
+                '黄鹤楼是武汉的城市象征，也是中国传统文化的重要载体，体现了中国人对自然和历史的敬畏。',
+                '黄鹤楼的文化内涵不仅限于诗词，还包括绘画、音乐、戏曲等多种艺术形式。'
+            ];
+            
+            const fact = cultureFacts[Math.floor(Math.random() * cultureFacts.length)];
+            return `关于黄鹤楼的文化内涵，我想分享一个有趣的事实：${fact}\n\n您对黄鹤楼的哪个文化方面感兴趣呢？比如诗词、绘画，还是历史传说？`;
+        }
+        
+        // 获取旅游知识响应
+        function getTourismKnowledgeResponse() {
+            const tourismTips = [
+                '黄鹤楼的最佳游览时间是早上8:00-10:00或下午16:00-17:30，避开人流高峰，光线也最适合拍照。',
+                '黄鹤楼门票价格为80元/人，学生、老人等可享受优惠，建议提前网上预订避免排队。',
+                '游览黄鹤楼建议安排2-3小时，这样可以充分参观各个楼层和周边景点。',
+                '黄鹤楼周边还有武汉长江大桥、户部巷、昙华林等著名景点，可以安排一日游。',
+                '从黄鹤楼顶层可以俯瞰长江全景和武汉三镇风光，是拍照的最佳位置。'
+            ];
+            
+            const tip = tourismTips[Math.floor(Math.random() * tourismTips.length)];
+            return `关于黄鹤楼的旅游信息，我想分享一个实用的小贴士：${tip}\n\n您还想了解黄鹤楼的哪些旅游信息呢？比如交通路线、门票价格，还是周边景点？`;
+        }
+        
+        // 获取传说知识响应
+        function getLegendsKnowledgeResponse() {
+            const legends = [
+                '仙人费祎驾鹤升天的传说：相传费祎在此修炼成仙，乘黄鹤升天，后人为了纪念他而建此楼。',
+                '吕洞宾三醉黄鹤楼的传说：传说八仙之一的吕洞宾曾三次来到黄鹤楼，每次都喝得大醉，留下了许多神奇的故事。',
+                '黄鹤楼与白龙潭的传说：相传黄鹤楼下有一白龙潭，潭中有一条白龙，经常与黄鹤一起嬉戏。',
+                '黄鹤楼与崔颢的传说：相传崔颢在黄鹤楼题诗后，李白见此诗赞叹不已，说"眼前有景道不得，崔颢题诗在上头"。',
+                '黄鹤楼与武昌鱼的传说：相传黄鹤楼下的长江中有一块巨石，形似武昌鱼，因此得名。'
+            ];
+            
+            const legend = legends[Math.floor(Math.random() * legends.length)];
+            return `关于黄鹤楼的传说故事，我想分享一个有趣的故事：${legend}\n\n您还想听黄鹤楼的其他传说吗？比如关于其他仙人，还是关于文人墨客的故事？`;
+        }
+        
+        // 获取诗词知识响应
+        function getPoetryKnowledgeResponse() {
+            const poems = [
+                '崔颢《黄鹤楼》："昔人已乘黄鹤去，此地空余黄鹤楼。黄鹤一去不复返，白云千载空悠悠。晴川历历汉阳树，芳草萋萋鹦鹉洲。日暮乡关何处是？烟波江上使人愁。"',
+                '李白《黄鹤楼送孟浩然之广陵》："故人西辞黄鹤楼，烟花三月下扬州。孤帆远影碧空尽，唯见长江天际流。"',
+                '白居易《黄鹤楼》："江边黄鹤古时楼，劳置华筵待我游。楚思淼茫云水冷，商声清脆管弦秋。白花浪溅头陀寺，红叶林笼鹦鹉洲。总是平生未行处，醉来堪赏醒堪愁。"',
+                '陆游《黄鹤楼》："苍龙阙角归何晚，黄鹤楼中醉不知。江汉交流波渺渺，潇湘洞庭风习习。"',
+                '苏轼《黄鹤楼》："黄鹤楼前月华白，照见仙人骑鹤来。骑鹤仙人去不返，空余黄鹤名崔嵬。"'
+            ];
+            
+            const poem = poems[Math.floor(Math.random() * poems.length)];
+            return `关于黄鹤楼的诗词，我想与您分享一首经典之作：\n\n${poem}\n\n您还想了解黄鹤楼的其他诗词吗？或者想了解某位诗人与黄鹤楼的故事？`;
+        }
+        
+        // 检查对话上下文，提供更连贯的回答
+        function checkContext(message) {
+            const context = window.aiAssistant.conversationContext;
+            const profile = window.aiAssistant.userProfile;
+            
+            // 检查是否是追问
+            if (context.lastTopic && isFollowUpQuestion(message)) {
+                return generateFollowUpResponse(message, context.lastTopic);
+            }
+            
+            // 检查是否是话题转换
+            if (context.lastTopic && isTopicChange(message)) {
+                context.topicChanges++;
+                return generateTopicChangeResponse(message, context.lastTopic);
+            }
+            
+            return null;
+        }
+        
+        // 判断是否是追问
+        function isFollowUpQuestion(message) {
+            const followUpIndicators = ['为什么', '怎么样', '如何', '具体', '详细', '更多', '还有', '然后', '那', '呢', '吗'];
+            const lowerMessage = message.toLowerCase();
+            
+            return followUpIndicators.some(indicator => lowerMessage.includes(indicator));
+        }
+        
+        // 判断是否是对引导性问题的回答
+        function isGuidedQuestionAnswer(message) {
+            const context = window.aiAssistant.conversationContext;
+            const lowerMessage = message.toLowerCase();
+            
+            // 检查是否是对历史时期问题的回答
+            if (context.lastTopic === 'history' && 
+                (lowerMessage.includes('三国') || lowerMessage.includes('唐代') || lowerMessage.includes('明清'))) {
+                return true;
+            }
+            
+            // 检查是否是对建筑特点问题的回答
+            if (context.lastTopic === 'architecture' && 
+                (lowerMessage.includes('整体结构') || lowerMessage.includes('屋顶') || lowerMessage.includes('内部') || lowerMessage.includes('装饰'))) {
+                return true;
+            }
+            
+            // 检查是否是对文化方面问题的回答
+            if (context.lastTopic === 'culture' && 
+                (lowerMessage.includes('诗词') || lowerMessage.includes('绘画') || lowerMessage.includes('传说') || lowerMessage.includes('历史'))) {
+                return true;
+            }
+            
+            // 检查是否是对旅游信息问题的回答
+            if (context.lastTopic === 'tourism' && 
+                (lowerMessage.includes('交通') || lowerMessage.includes('门票') || lowerMessage.includes('周边') || lowerMessage.includes('景点'))) {
+                return true;
+            }
+            
+            return false;
+        }
+        
+        // 生成对引导性问题回答的响应
+        function generateGuidedAnswerResponse(message) {
+            const context = window.aiAssistant.conversationContext;
+            const lowerMessage = message.toLowerCase();
+            
+            // 处理历史时期问题的回答
+            if (context.lastTopic === 'history') {
+                if (lowerMessage.includes('三国')) {
+                    return `您选择了三国时期，这是一个非常明智的选择！黄鹤楼始建于三国时期吴黄武二年（公元223年），最初是吴国孙权为了瞭望敌情而建的军事瞭望塔。当时黄鹤楼的功能主要是军事防御，楼体相对简朴，但地理位置十分重要，可以俯瞰长江和汉水交汇处。三国时期的黄鹤楼虽然规模不大，但已经奠定了它作为武汉地标的基础。您想了解更多关于三国时期黄鹤楼的军事功能，还是它在三国历史中的作用呢？`;
+                } else if (lowerMessage.includes('唐代')) {
+                    return `您选择了唐代鼎盛时期，这是黄鹤楼历史上最辉煌的时期！唐代是黄鹤楼发展的黄金时代，当时黄鹤楼已经从军事瞭望塔转变为文人墨客聚集的文化场所。崔颢的《黄鹤楼》诗就是在这个时期创作的，使黄鹤楼名扬天下，被誉为"天下江山第一楼"。唐代黄鹤楼的建筑规模宏大，装饰华丽，成为当时长江沿岸最著名的建筑之一。许多著名诗人如李白、白居易等都曾登临黄鹤楼，留下了大量诗词作品。您想了解唐代黄鹤楼的建筑特色，还是与它相关的诗词故事呢？`;
+                } else if (lowerMessage.includes('明清')) {
+                    return `您选择了明清时期，这是黄鹤楼文化内涵最丰富的时期！明清时期，黄鹤楼已经成为文人墨客的聚集地，留下了大量诗词歌赋，成为中华文化的重要象征。明代黄鹤楼曾多次重修，建筑风格更加精美，装饰更加华丽。清代黄鹤楼更是达到了建筑艺术的巅峰，成为当时武汉最著名的地标建筑。明清时期的黄鹤楼不仅是一座建筑，更是文化交流的中心，许多文人雅士在此吟诗作画，留下了丰富的文化遗产。您想了解明清时期黄鹤楼的建筑风格，还是与之相关的文化活动呢？`;
+                }
+            }
+            
+            // 处理建筑特点问题的回答
+            if (context.lastTopic === 'architecture') {
+                if (lowerMessage.includes('整体结构') || lowerMessage.includes('结构')) {
+                    return `您对黄鹤楼的整体结构感兴趣，这是一个很好的切入点！现在的黄鹤楼是钢筋混凝土仿木结构建筑，外观完全模仿古代木结构建筑，但内部有现代设施。主楼高51.4米，共有五层，每层都有不同的展览内容和观景视角。黄鹤楼采用"明五暗九"的结构设计，外观五层，内里实际上有九层，隐含九五至尊之意。楼体呈八角形，每个角都有飞檐翘角，非常壮观。您想了解黄鹤楼的楼层布局，还是它的承重结构呢？`;
+                } else if (lowerMessage.includes('屋顶') || lowerMessage.includes('顶部')) {
+                    return `您对黄鹤楼的屋顶设计感兴趣，这确实是黄鹤楼最引人注目的特点之一！黄鹤楼的屋顶采用中国传统的歇山顶设计，覆盖黄色琉璃瓦，象征皇家的尊贵地位。屋顶的四个角都有飞檐翘角，形态优美，如鸟展翅。最特别的是屋顶中央的葫芦形宝顶，它不仅是装饰，还有避雷的实际功能，体现了古人的智慧。从远处看，黄鹤楼的屋顶层次分明，线条流畅，是中国传统建筑艺术的杰作。您想了解屋顶的装饰细节，还是它的建造工艺呢？`;
+                } else if (lowerMessage.includes('内部') || lowerMessage.includes('装饰')) {
+                    return `您对黄鹤楼的内部装饰感兴趣，这里有很多值得欣赏的细节！黄鹤楼内部有螺旋楼梯和电梯，方便游客上下，同时保留了古代建筑的韵味。每层都有不同的展览内容，一楼展示黄鹤楼的历史沿革，二楼展示与黄鹤楼相关的诗词作品，三楼展示黄鹤楼的建筑模型，四楼是休息区，五楼则是观景台。内部装饰融合了传统与现代元素，有精美的木雕、彩绘和壁画，同时也配备了现代化的展示设备。您想了解哪一层的具体展览内容，还是内部装饰的艺术特色呢？`;
+                }
+            }
+            
+            // 处理文化方面问题的回答
+            if (context.lastTopic === 'culture') {
+                if (lowerMessage.includes('诗词') || lowerMessage.includes('诗歌')) {
+                    return `您对黄鹤楼的诗词文化感兴趣，这是黄鹤楼文化内涵中最精华的部分！黄鹤楼是中国诗词文化的重要载体，崔颢的《黄鹤楼》和李白的《黄鹤楼送孟浩然之广陵》等作品脍炙人口。崔颢的"昔人已乘黄鹤去，此地空余黄鹤楼"成为千古名句，李白的"孤帆远影碧空尽，唯见长江天际流"描绘了壮丽的长江景色。除了这两首最著名的诗篇，还有白居易、杜甫、陆游等众多诗人在黄鹤楼留下了作品。这些诗词不仅描绘了黄鹤楼的壮丽景色，还表达了诗人的情感和思考。您想了解哪位诗人的作品，还是哪个主题的诗词呢？`;
+                } else if (lowerMessage.includes('绘画') || lowerMessage.includes('艺术')) {
+                    return `您对黄鹤楼的绘画艺术感兴趣，这是一个很有深度的角度！黄鹤楼不仅激发了诗人的创作灵感，也吸引了众多画家前来描绘。从古至今，有许多著名画家以黄鹤楼为题材创作了精美的画作。古代的山水画中，黄鹤楼常常作为重要的景观元素出现，体现了它在中国文化中的重要地位。现代画家则从不同角度诠释黄鹤楼的美，有的注重写实，有的注重意境表达。黄鹤楼的绘画作品不仅记录了建筑的外观，还传达了深厚的文化内涵。您想了解古代还是现代的绘画作品，还是某位特定画家的创作呢？`;
+                } else if (lowerMessage.includes('传说') || lowerMessage.includes('故事')) {
+                    return `您对黄鹤楼的传说故事感兴趣，这些故事为黄鹤楼增添了神秘色彩！最著名的传说是"仙人乘鹤"的故事：相传仙人费祎在此修炼成仙，乘黄鹤升天，后人为了纪念他而建此楼，因此得名"黄鹤楼"。另一个有趣的传说是"吕洞宾三醉黄鹤楼"：八仙之一的吕洞宾曾三次来到黄鹤楼，每次都喝得大醉，留下了许多神奇的故事。还有关于黄鹤楼与白龙潭的传说：相传黄鹤楼下有一白龙潭，潭中有一条白龙，经常与黄鹤一起嬉戏。这些传说不仅丰富了黄鹤楼的文化内涵，也体现了中国人对美好生活的向往。您想听哪个传说故事呢？`;
+                }
+            }
+            
+            // 处理旅游信息问题的回答
+            if (context.lastTopic === 'tourism') {
+                if (lowerMessage.includes('交通') || lowerMessage.includes('路线')) {
+                    return `您想了解前往黄鹤楼的交通路线，这是游览的重要信息！前往黄鹤楼有多种交通方式：乘坐公交可乘坐10路、64路、108路、401路、402路、411路、584路等到达黄鹤楼站；乘坐地铁可乘坐地铁4号线到首义路站，然后步行约15分钟；自驾可导航至黄鹤楼停车场，但停车位有限，建议早到。黄鹤楼位于湖北省武汉市武昌区蛇山之巅，地理位置优越，交通便利。从武汉火车站出发约需30分钟，从武昌火车站出发约需15分钟，从汉口火车站出发约需40分钟。您需要更详细的某个交通路线信息吗？`;
+                } else if (lowerMessage.includes('门票') || lowerMessage.includes('价格')) {
+                    return `您想了解黄鹤楼的门票价格信息，这是规划游览的重要参考！黄鹤楼成人门票价格为80元/人，学生、老人等可享受优惠票价。学生凭有效学生证可享受半价优惠（40元/人），60岁以上老人凭身份证可享受半价优惠，1.2米以下儿童免票。黄鹤楼开放时间一般为4月1日至10月31日 07:30-18:30，11月1日至3月31日 07:30-17:30。建议提前网上预订门票，可以避免排队，有时还能享受优惠。黄鹤楼还提供联票服务，包含周边景点的门票，价格更优惠。您需要了解联票信息，还有其他费用问题吗？`;
+                } else if (lowerMessage.includes('周边') || lowerMessage.includes('景点')) {
+                    return `您想了解黄鹤楼周边的景点，这样可以规划更完整的游览路线！黄鹤楼周边有很多值得一游的地方：武汉长江大桥距离黄鹤楼很近，是中国第一座长江大桥，可以步行游览；户部巷是武汉著名的小吃街，可以品尝当地美食；昙华林是一条历史文化街区，有很多特色小店和咖啡馆；湖北省博物馆距离黄鹤楼约3公里，收藏了大量珍贵文物；东湖风景区是武汉最大的城市公园，风景优美。这些景点与黄鹤楼可以安排一日游，体验武汉的历史文化和现代风情。您对哪个周边景点最感兴趣，需要更详细的介绍吗？`;
+                }
+            }
+            
+            // 默认回答
+            return `感谢您的回答！基于您的选择，我可以为您提供更有针对性的信息。您还想了解这个主题的哪个方面呢？`;
+        }
+        
+        // 判断是否是话题转换
+        function isTopicChange(message) {
+            const topicChangeIndicators = ['换个话题', '另外', '除了', '还有', '顺便问一下', '我想了解'];
+            const lowerMessage = message.toLowerCase();
+            
+            return topicChangeIndicators.some(indicator => lowerMessage.includes(indicator));
+        }
+        
+        // 生成追问响应
+        function generateFollowUpResponse(message, lastTopic) {
+            const followUpResponses = {
+                'history': [
+                    '关于黄鹤楼的历史，我可以为您介绍更多细节。您想了解哪个时期的历史呢？比如三国时期、唐代鼎盛期，还是明清时期？',
+                    '黄鹤楼的历史非常丰富，每个时期都有不同的故事。您对哪个历史事件或人物特别感兴趣呢？',
+                    '黄鹤楼的"七建七毁"历史很有意思，每次重建都反映了不同时代的文化特点。您想了解其中某次重建的故事吗？'
+                ],
+                'architecture': [
+                    '关于黄鹤楼的建筑特色，我可以为您介绍更多细节。您想了解哪个方面呢？比如整体结构、屋顶设计，还是内部装饰？',
+                    '黄鹤楼的建筑融合了传统与现代，有很多值得欣赏的细节。您对哪个建筑特点特别感兴趣呢？',
+                    '黄鹤楼的建筑风格体现了中国传统建筑的精髓，我可以为您详细介绍。您想了解哪个部分呢？'
+                ],
+                'culture': [
+                    '关于黄鹤楼的文化内涵，我可以为您介绍更多内容。您想了解哪个方面呢？比如诗词、绘画，还是历史传说？',
+                    '黄鹤楼的文化价值非常丰富，每个方面都有独特的魅力。您对哪种文化形式特别感兴趣呢？',
+                    '黄鹤楼的文化内涵不仅限于诗词，还包括绘画、音乐、戏曲等多种艺术形式。您想了解哪种呢？'
+                ],
+                'tourism': [
+                    '关于黄鹤楼的旅游信息，我可以为您提供更多实用建议。您想了解哪个方面呢？比如交通路线、门票价格，还是周边景点？',
+                    '黄鹤楼的游览体验可以更加丰富，我可以为您提供更多实用建议。您对哪个方面特别感兴趣呢？',
+                    '黄鹤楼周边有很多值得一游的地方，我可以为您详细介绍。您想了解哪个景点呢？'
+                ]
+            };
+            
+            const responses = followUpResponses[lastTopic] || [
+                '我可以为您提供更多相关信息。您想了解哪个方面呢？',
+                '关于这个话题，我有很多可以分享的内容。您对哪个方面特别感兴趣呢？',
+                '我可以为您详细介绍这个话题的各个方面。您想从哪个角度了解呢？'
+            ];
+            
+            return responses[Math.floor(Math.random() * responses.length)];
+        }
+        
+        // 生成话题转换响应
+        function generateTopicChangeResponse(message, lastTopic) {
+            const profile = window.aiAssistant.userProfile;
+            
+            // 记录用户兴趣变化
+            const newTopics = analyzeTopics(message);
+            newTopics.forEach(topic => {
+                if (!profile.interests.includes(topic)) {
+                    profile.interests.push(topic);
+                }
+            });
+            
+            return `好的，我们来聊聊新的话题。从您的问题来看，您似乎对${newTopics.join('、')}比较感兴趣。我很乐意与您交流这些内容，同时也可以从黄鹤楼的角度为您提供独特的视角。您想先了解哪个方面呢？`;
+        }
+        
+        // 分析消息中的主题
+        function analyzeTopics(message) {
+            const topicKeywords = {
+                'history': ['历史', '朝代', '古代', '三国', '唐代', '明清', '故事', '传说', '人物'],
+                'architecture': ['建筑', '结构', '设计', '屋顶', '楼层', '材料', '风格', '特色'],
+                'culture': ['文化', '诗词', '诗歌', '文学', '艺术', '传统', '内涵', '价值'],
+                'tourism': ['旅游', '游览', '参观', '门票', '开放时间', '交通', '路线', '景点'],
+                'photography': ['拍照', '摄影', '照片', '拍摄', '角度', '光线', '景色', '风景'],
+                'food': ['美食', '小吃', '餐厅', '吃饭', '特色', '味道', '推荐'],
+                'shopping': ['购物', '买', '纪念品', '特产', '商店', '价格', '推荐'],
+                'accommodation': ['住宿', '酒店', '住', '休息', '预订', '价格', '推荐']
+            };
+            
+            const topics = [];
+            const lowerMessage = message.toLowerCase();
+            
+            for (const [topic, keywords] of Object.entries(topicKeywords)) {
+                if (keywords.some(keyword => lowerMessage.includes(keyword))) {
+                    topics.push(topic);
+                }
+            }
+            
+            return topics.length > 0 ? topics : ['general'];
+        }
+        
+        // 初始化AI助手
+        function initAIAssistant() {
+            if (!window.aiAssistant) {
+                window.aiAssistant = {
+                    userProfile: {
+                        name: '游客',
+                        interests: [],
+                        interactionCount: 0,
+                        lastInteraction: null
+                    },
+                    emotionalState: {
+                        current: 'neutral',
+                        history: []
+                    },
+                    conversationContext: {
+                        lastTopic: null,
+                        topicChanges: 0,
+                        followUpCount: 0
+                    },
+                    extendedKnowledge: {
+                        history: [],
+                        architecture: [],
+                        culture: [],
+                        tourism: [],
+                        legends: [],
+                        poetry: []
+                    }
+                };
+            }
+        }
+        
+        // 更新用户画像
+        function updateUserProfile(message, analysis) {
+            const profile = window.aiAssistant.userProfile;
+            
+            // 更新交互次数
+            profile.interactionCount++;
+            profile.lastInteraction = new Date();
+            
+            // 更新兴趣
+            if (analysis.topics.length > 0) {
+                analysis.topics.forEach(topic => {
+                    if (!profile.interests.includes(topic)) {
+                        profile.interests.push(topic);
+                    }
+                });
+            }
+            
+            // 更新情感状态
+            updateEmotionalState(analysis.emotion);
+            
+            // 更新对话上下文
+            updateConversationContext(analysis);
+        }
+        
+        // 更新情感状态
+        function updateEmotionalState(emotion) {
+            const emotionalState = window.aiAssistant.emotionalState;
+            
+            // 记录情感变化
+            emotionalState.history.push({
+                emotion: emotion,
+                timestamp: new Date()
+            });
+            
+            // 更新当前情感
+            emotionalState.current = emotion;
+            
+            // 限制历史记录长度
+            if (emotionalState.history.length > 10) {
+                emotionalState.history.shift();
+            }
+        }
+        
+        // 更新对话上下文
+        function updateConversationContext(analysis) {
+            const context = window.aiAssistant.conversationContext;
+            
+            // 更新最后话题
+            if (analysis.topics.length > 0) {
+                context.lastTopic = analysis.topics[0];
+            }
+            
+            // 更新追问计数
+            if (analysis.isFollowUp) {
+                context.followUpCount++;
+            }
+        }
+        
+        // 分析消息
+        function analyzeMessage(message) {
+            const analysis = {
+                intent: detectIntent(message),
+                topics: analyzeTopics(message),
+                emotion: detectEmotion(message),
+                isGreeting: detectGreeting(message),
+                isThanks: detectThanks(message),
+                isFarewell: detectFarewell(message),
+                isFollowUp: isFollowUpQuestion(message),
+                isQuestion: detectQuestion(message)
+            };
+            
+            return analysis;
+        }
+        
+        // 检测意图
+        function detectIntent(message) {
+            const intentKeywords = {
+                'navigation': ['怎么去', '交通', '路线', '怎么走', '坐车', '地铁', '公交'],
+                'pricing': ['多少钱', '门票', '价格', '收费', '免费', '优惠'],
+                'schedule': ['开放时间', '营业时间', '几点', '时间', '什么时候'],
+                'weather': ['天气', '下雨', '晴天', '季节', '几月', '什么时候去'],
+                'recommendation': ['推荐', '建议', '必看', '必玩', '精华', '重点'],
+                'photography': ['拍照', '摄影', '照片', '拍摄', '角度', '光线'],
+                'food': ['吃', '美食', '餐厅', '小吃', '特产', '味道'],
+                'accommodation': ['住', '酒店', '住宿', '休息', '睡觉'],
+                'shopping': ['买', '购物', '纪念品', '特产', '商店'],
+                'events': ['活动', '演出', '展览', '节日', '庆典']
+            };
+            
+            const lowerMessage = message.toLowerCase();
+            
+            for (const [intent, keywords] of Object.entries(intentKeywords)) {
+                if (keywords.some(keyword => lowerMessage.includes(keyword))) {
+                    return intent;
+                }
+            }
+            
+            return 'general';
+        }
+        
+        // 检测情感
+        function detectEmotion(message) {
+            const emotionKeywords = {
+                'happy': ['开心', '高兴', '愉快', '兴奋', '激动', '太好了', '棒'],
+                'sad': ['难过', '伤心', '失望', '沮丧', '糟糕', '不好'],
+                'worried': ['担心', '忧虑', '焦虑', '不安', '紧张', '怕'],
+                'excited': ['期待', '兴奋', '激动', '迫不及待', '很想去'],
+                'curious': ['好奇', '想知道', '了解', '怎么回事', '为什么'],
+                'neutral': []
+            };
+            
+            const lowerMessage = message.toLowerCase();
+            
+            for (const [emotion, keywords] of Object.entries(emotionKeywords)) {
+                if (keywords.some(keyword => lowerMessage.includes(keyword))) {
+                    return emotion;
+                }
+            }
+            
+            return 'neutral';
+        }
+        
+        // 检测问候
+        function detectGreeting(message) {
+            const greetingKeywords = ['你好', '您好', '早上好', '下午好', '晚上好', '嗨', '哈喽'];
+            const lowerMessage = message.toLowerCase();
+            
+            return greetingKeywords.some(keyword => lowerMessage.includes(keyword));
+        }
+        
+        // 检测感谢
+        function detectThanks(message) {
+            const thanksKeywords = ['谢谢', '感谢', '多谢', '谢了', '感谢你', '谢谢你'];
+            const lowerMessage = message.toLowerCase();
+            
+            return thanksKeywords.some(keyword => lowerMessage.includes(keyword));
+        }
+        
+        // 检测告别
+        function detectFarewell(message) {
+            const farewellKeywords = ['再见', '拜拜', '再见啦', '下次见', '回头见', '88'];
+            const lowerMessage = message.toLowerCase();
+            
+            return farewellKeywords.some(keyword => lowerMessage.includes(keyword));
+        }
+        
+        // 检测问题
+        function detectQuestion(message) {
+            return message.includes('?') || message.includes('？') || 
+                   message.includes('吗') || message.includes('呢') ||
+                   message.includes('什么') || message.includes('怎么') ||
+                   message.includes('为什么') || message.includes('哪里');
+        }
+        
+        // 检查对话上下文，提供更连贯的回答
+        function checkContext(message) {
+            if (!window.chatContext || window.chatContext.length === 0) {
+                return null;
+            }
+            
+            const lastContext = window.chatContext[window.chatContext.length - 1];
+            const lowerMessage = message.toLowerCase();
+            const lowerLastAI = lastContext.ai.toLowerCase();
+            const lowerLastUser = lastContext.user.toLowerCase();
+            
+            // 检查是否是对上一个问题的追问
+            if ((lowerMessage.includes('为什么') || lowerMessage.includes('怎么') || lowerMessage.includes('还有') || lowerMessage.includes('详细') || lowerMessage.includes('再说说')) && 
+                (lowerLastAI.includes('黄鹤楼') || lowerLastUser.includes('黄鹤楼'))) {
+                const followUpResponses = [
+                    '关于黄鹤楼，还有更多有趣的故事。比如，您知道黄鹤楼曾经是古代军事要塞吗？它最初的作用是瞭望长江，防止敌军入侵。',
+                    '黄鹤楼还有许多文化内涵。比如，"黄鹤"在中国传统文化中象征着长寿和吉祥，这也是黄鹤楼深受人们喜爱的原因之一。',
+                    '黄鹤楼的建筑风格也很有特色。它采用了中国传统的攒尖顶设计，这种设计不仅美观，还能很好地排水，体现了古人的智慧。'
+                ];
+                return followUpResponses[Math.floor(Math.random() * followUpResponses.length)];
+            }
+            
+            // 检查是否是对上一个回答的评价或反馈
+            if (lowerMessage.includes('好的') || lowerMessage.includes('知道了') || lowerMessage.includes('了解') || lowerMessage.includes('明白了')) {
+                return '很高兴能帮助到您！黄鹤楼还有许多值得探索的地方，您还想了解其他方面吗？比如它的历史变迁、文化意义，或者游览小贴士？';
+            }
+            
+            // 检查是否是在转换话题
+            if (lowerMessage.includes('那') || lowerMessage.includes('另外') || lowerMessage.includes('还有')) {
+                return '当然，我很乐意与您继续交流！您想了解黄鹤楼的哪个方面呢？或者您有其他问题想要讨论？';
+            }
+            
+            return null;
+        }
+        
+        async function sendMessage() {
+            const message = chatInput.value.trim();
+            if (message) {
+                addMessage(message, true);
+                chatInput.value = '';
+                
+                // 显示"正在思考"提示
+                const thinkingMessage = document.createElement('div');
+                thinkingMessage.classList.add('message', 'ai', 'thinking');
+                thinkingMessage.textContent = '正在思考中...';
+                chatMessages.appendChild(thinkingMessage);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+                
+                try {
+                    // 调用本地模拟AI系统获取回复
+                    const aiResponse = await getLocalResponse(message);
+                    
+                    // 移除"正在思考"提示
+                    chatMessages.removeChild(thinkingMessage);
+                    
+                    // 添加AI回复
+                    addMessage(aiResponse);
+                    
+                    // 添加对话上下文记忆
+                    if (!window.chatContext) {
+                        window.chatContext = [];
+                    }
+                    window.chatContext.push({ user: message, ai: aiResponse });
+                    
+                    // 保持上下文在合理范围内（最近5轮对话）
+                    if (window.chatContext.length > 5) {
+                        window.chatContext = window.chatContext.slice(-5);
+                    }
+                } catch (error) {
+                    // 移除"正在思考"提示
+                    chatMessages.removeChild(thinkingMessage);
+                    
+                    // 添加错误提示
+                    addMessage('抱歉，我现在无法连接到AI服务。请稍后再试，或者您可以问我关于黄鹤楼的基本信息。');
+                }
+            }
+        }
+        
+        sendButton.addEventListener('click', sendMessage);
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+        
+        // 推荐视频功能
+        const videoGrid = document.getElementById('videoGrid');
+        const videoWrapper = document.getElementById('videoWrapper');
+        const videoPlayer = document.getElementById('videoPlayer');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const errorMessage = document.getElementById('errorMessage');
+        const retryButton = document.getElementById('retryButton');
+        
+        // 推荐视频数据
+        const recommendedVideos = [
+            {
+                id: 'BV193cZeyEJq',
+                title: '6分钟导游词《黄鹤楼》',
+                thumbnail: 'https://img.pconline.com.cn/images/upload/upc/tx/itbbs/1911/08/c19/177766564_1573209029159_mthumb.jpg'
+            },
+            {
+                id: 'BV1WCQ6Y4EiM',
+                title: '黄鹤楼讲解',
+                thumbnail: 'https://youimg1.c-ctrip.com/target/0105e1200087dj3ho8D01_D_10000_1200.jpg?proc=autoorient'
+            },
+            {
+                id: 'BV1ea411173R',
+                title: '黄鹤楼 作者:崔颢 诵读:潇然',
+                thumbnail: 'https://img.pconline.com.cn/images/upload/upc/tx/itbbs/1911/08/c19/177766564_1573209029159_mthumb.jpg'
+            },
+            {
+                id: 'BV1vDmMBTEDY',
+                title: '古诗词国画《黄鹤楼》',
+                thumbnail: 'https://img.pconline.com.cn/images/upload/upc/tx/itbbs/1911/08/c19/177766564_1573209029159_mthumb.jpg'
+            }
+        ];
+        
+        // 加载推荐视频
+        function loadRecommendedVideos() {
+            videoGrid.innerHTML = '';
+            
+            recommendedVideos.forEach(video => {
+                const videoCard = document.createElement('div');
+                videoCard.classList.add('video-card');
+                videoCard.innerHTML = `
+                    <img src="${video.thumbnail}" alt="${video.title}">
+                    <div class="video-card-title">${video.title}</div>
+                `;
+                
+                videoCard.addEventListener('click', () => {
+                    playVideo(video.id);
+                });
+                
+                videoGrid.appendChild(videoCard);
+            });
+        }
+        
+        // 播放视频
+        function playVideo(videoId) {
+            videoWrapper.style.display = 'block';
+            loadingIndicator.style.display = 'flex';
+            errorMessage.style.display = 'none';
+            videoPlayer.src = `https://player.bilibili.com/player.html?bvid=${videoId}&page=1&high_quality=1&danmaku=0`;
+            
+            // 模拟视频加载
+            setTimeout(() => {
+                loadingIndicator.style.display = 'none';
+            }, 1000);
+        }
+        
+        // 重试加载视频
+        retryButton.addEventListener('click', () => {
+            const currentSrc = videoPlayer.src;
+            videoPlayer.src = '';
+            setTimeout(() => {
+                videoPlayer.src = currentSrc;
+            }, 100);
+        });
+        
+        // 初始化推荐视频
+        loadRecommendedVideos();
+        
+        // 数字打卡功能
+        const checkInButton = document.getElementById('checkInButton');
+        const checkInStatus = document.getElementById('checkInStatus');
+        const recordsList = document.getElementById('recordsList');
+        const toast = document.getElementById('toast');
+        
+        // 检查是否已打卡
+        function hasCheckedInToday() {
+            const today = new Date().toDateString();
+            const lastCheckIn = localStorage.getItem('lastCheckIn');
+            return lastCheckIn === today;
+        }
+        
+        // 显示提示消息
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+        
+        // 添加打卡记录
+        function addCheckInRecord() {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('zh-CN');
+            const timeStr = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+            const record = document.createElement('div');
+            record.classList.add('record-item');
+            record.textContent = `${dateStr} ${timeStr} - 数字打卡`;
+            
+            recordsList.insertBefore(record, recordsList.firstChild);
+            
+            // 保存到本地存储
+            localStorage.setItem('lastCheckIn', now.toDateString());
+            
+            // 限制记录数量
+            const records = recordsList.querySelectorAll('.record-item');
+            if (records.length > 10) {
+                records[records.length - 1].remove();
+            }
+        }
+        
+        // 打卡按钮点击事件
+        checkInButton.addEventListener('click', () => {
+            if (hasCheckedInToday()) {
+                showToast('您今天已经打卡了，明天再来吧！');
+                return;
+            }
+            
+            checkInStatus.style.display = 'block';
+            addCheckInRecord();
+            showToast('打卡成功！');
+            
+            // 3秒后隐藏打卡状态
+            setTimeout(() => {
+                checkInStatus.style.display = 'none';
+            }, 3000);
+        });
+        
+        // 增强版模拟AI系统已完全初始化，无需外部API
+    </script>
+</body>
+</html>
